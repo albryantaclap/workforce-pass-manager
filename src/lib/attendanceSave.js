@@ -1,5 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { calcDuration } from './attendanceUtils';
+import { stampAttendanceStartDate } from './attendanceStart';
 
 // Shared attendance session save logic used by the Personnel Form and COMO Camp.
 // Creates a new session or corrects the existing latest session, preserving full
@@ -52,6 +53,8 @@ export async function saveAttendanceSession({
       record_snapshot: { attendance_date: attDate, check_in_at: rec.check_in_at, check_out_at: outIso, duration_minutes: duration, source: sourcePage },
       changed_fields: completed ? ['check_in_at', 'check_out_at'] : ['check_in_at'],
     });
+    // Monitoring starts at this first clock-in (see attendanceStart).
+    await stampAttendanceStartDate(personnelId, attDate);
     return { action: 'created', record: rec };
   }
 
@@ -94,6 +97,8 @@ export async function saveAttendanceSession({
       record_snapshot: { attendance_date: attDate, check_in_at: rec.check_in_at, check_out_at: outIso, duration_minutes: duration, source: sourcePage, action_type: 'New session (previous completed)' },
       changed_fields: completed ? ['check_in_at', 'check_out_at'] : ['check_in_at'],
     });
+    // Monitoring starts at this first clock-in (see attendanceStart).
+    await stampAttendanceStartDate(personnelId, attDate);
     return { action: 'created', record: rec };
   }
 

@@ -3,6 +3,7 @@ import { checkPermission } from '../../shared/permissionCheck.ts';
 import {
   resolveShift, isSplitEffective, validatePunchSequence, calculateAttendanceStatus,
 } from '../../shared/attendanceCalc.ts';
+import { stampAttendanceStartDates } from '../../shared/attendanceStart.ts';
 
 // Backend authorization for attendance manual entry / edit.
 // Checks attendance.entries.edit permission before performing the operation.
@@ -285,6 +286,10 @@ Deno.serve(async (req) => {
         }
 
         if (wrote) {
+          // Monitoring starts at each person's first clock-in (bulk path).
+          await stampAttendanceStartDates(base44, part.map((p: any) => ({
+            personnelId: p.personnelId, date: p.payload.attendance_date,
+          })));
           const recs = Array.isArray(created) ? created : [];
           part.forEach((p: any, i: number) => {
             const rec = recs[i];
@@ -323,6 +328,10 @@ Deno.serve(async (req) => {
             });
           }
         }
+        // Monitoring starts at each person's first clock-in (one-by-one path).
+        await stampAttendanceStartDates(base44, part.map((p: any) => ({
+          personnelId: p.personnelId, date: p.payload.attendance_date,
+        })));
       }
 
       // ── Update (only the records the Admin explicitly chose to update) ──────
@@ -500,6 +509,9 @@ Deno.serve(async (req) => {
       record_snapshot: { ...payload, manual_entry: true },
       changed_fields: ['first_in_at', 'first_out_at', 'second_in_at', 'final_out_at', 'site_location', 'manual_reason'],
     });
+
+    // Monitoring starts at this first clock-in (see shared/attendanceStart).
+    await stampAttendanceStartDates(base44, [{ personnelId, date: payload.attendance_date }]);
 
     return Response.json({ action: 'created', record: newRec });
   } catch (error) {

@@ -7,6 +7,7 @@
 // in AttendanceRecord with backward-compatible check_in_at/check_out_at fields.
 
 import { base44 } from '@/api/base44Client';
+import { stampAttendanceStartDate } from '@/lib/attendanceStart';
 import {
   calculateDurationFromRecord, calculateOvertime, calculateLate,
   calculateDailyStatus, hasShiftExpired, resolveShift, resolveShiftBounds,
@@ -373,6 +374,9 @@ export async function recordPunch({
     await logActivity('create', session.id, employeeName,
       { attendance_date: attDate, first_in_at: tsIso, source, punch_sequence: 1, attendance_status: initState.calculatedStatus },
       ['first_in_at'], email);
+    // Monitoring starts at this first clock-in — a required working day is only
+    // ever Absent once it has started.
+    await stampAttendanceStartDate(personnelId, attDate);
     return { action: 'created', record: session, punchSequence: 1 };
   }
 
@@ -588,6 +592,8 @@ async function processSplitPunch({
     await logActivity('create', session.id, employeeName,
       { attendance_date: attDate, first_in_at: tsIso, source, split_shift: true, punch_sequence: pSeq, attendance_status: initState.calculatedStatus },
       ['first_in_at'], email);
+    // Monitoring starts at this first clock-in (see @/lib/attendanceStart).
+    await stampAttendanceStartDate(personnelId, attDate);
     return { action: 'created', record: { ...session, attendance_status: initState.calculatedStatus, calculated_status: initState.calculatedStatus }, punchSequence: pSeq, punchKey: expectedKey };
   }
 

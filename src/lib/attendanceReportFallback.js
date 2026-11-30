@@ -1,8 +1,10 @@
 import { base44 } from '@/api/base44Client';
 import {
   resolveShift, calculateDailyStatus, resolveDayStatus, getFinalOut, sameSiteLocation,
+  isWorkingDay, isHoliday, hasAttendanceStarted,
 } from '@/lib/attendanceEngine';
-import { readAllAttendanceRecords, readWithRetry } from '@/lib/attendanceFullRead';
+import { ATTENDANCE_ROSTER_QUERY } from '@/lib/attendanceEligibility';
+import { readAllAttendanceRecords, readAllEmployees, readWithRetry } from '@/lib/attendanceFullRead';
 
 // (paging, retry and full-range reading now live in @/lib/attendanceFullRead —
 //  the single place that retrieves a complete attendance dataset.)
@@ -49,6 +51,61 @@ const matchPersonnel = (emp, filters) => {
   return true;
 };
 
+// ── Absent rows ───────────────────────────────────────────────────────────
+// An absence leaves NO attendance record, so filtering the records alone can
+// never list one — the report was structurally always empty. For the Absent
+// Report the roster is read instead, and one row is produced for every monitored
+// person with no record on a required working day.
+const ABSENT_ROW_CAP = 20000;
+
+const daysBetween = (from, to) => {
+  const out = [];
+  const d = new Date(from + 'T00:00:00');
+  const end = new Date(to + 'T00:00:00');
+  for (let guard = 0; guard < 400 && d <= end; guard += 1) {
+    out.push(d.toLocaleDateString('en-CA'));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+};
+
+async function buildAbsentRows({
+  dateFrom, dateTo, records, filters, settings, holidays = [],
+}) {
+  if (!dateFrom || !dateTo) return [];
+  // Everyone who has a record of any kind on that day is not absent.
+  const recorded = new Set(records.map((r) => `${r.personnel_id}|${r.attendance_date}`));
+  const roster = (await readAllEmployees(ATTENDANCE_ROSTER_QUERY))
+    .filter((emp) => matchPersonnel(emp, filters));
+  const out = [];
+  for (const date of daysBetween(dateFrom, dateTo)) {
+    if (isHoliday(date, holidays)) continue;
+    if (!isWorkingDay(date, settings)) continue;
+    for (const emp of roster) {
+      if (out.length >= ABSENT_ROW_CAP) return out;
+      // Monitoring starts at the person's first clock-in — never before it.
+      if (!hasAttendanceStarted(emp, date)) continue;
+      if (recorded.has(`${emp.id}|${date}`)) continue;
+      if (filters.branch && !sameSiteLocation(emp.work_location, filters.branch)) continue;
+      out.push({
+        record: {
+          id: `absent-${emp.id}-${date}`,
+          personnel_id: emp.id,
+          employee_name: emp.name,
+          company: emp.company,
+          attendance_date: date,
+          site_location: '',
+        },
+        emp,
+        calcStatus: 'Absent',
+        unresolved: false,
+        scanned_by: { label: '—', detail: [] },
+      });
+    }
+  }
+  return out;
+}
+
 // WHO scanned: the record keeps the display names of the accounts that punched.
 const scannedByFor = (record) => {
   const names = [record.checked_in_by_name, record.checked_out_by_name].filter(Boolean);
@@ -93,6 +150,14 @@ export async function buildReportRowsLocally({
     })
     .filter(({ calcStatus }) => (status ? calcStatus === status : true))
     .filter(({ record }) => (filters.branch ? sameSiteLocation(record.site_location, filters.branch) : true));
+
+  // The Absent Report lists people who did NOT turn up — and they have no record
+  // for the day, so its rows are built from the roster (see buildAbsentRows).
+  if (reportType === 'absent' && (!status || status === 'Absent')) {
+    rows.push(...await buildAbsentRows({
+      dateFrom, dateTo, records, filters, settings, holidays,
+    }));
+  }
 
   rows.sort((a, b) => {
     const dateCmp = (b.record.attendance_date || '').localeCompare(a.record.attendance_date || '');
