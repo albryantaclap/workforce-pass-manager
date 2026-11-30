@@ -201,6 +201,36 @@ export function calculateAttendanceStatus(
   return calculateDailyStatus(record, shift, settings, holidays, now);
 }
 
+// ── Attendance monitoring start & day status ─────────────────────────────
+// Monitoring starts with a person's FIRST VALID CLOCK-IN. That date is stored on
+// the employee (attendance_start_date) the moment the first punch is accepted, and
+// it is never moved later.
+//
+// A required working day is only ever Absent once monitoring has started:
+//   · a punch exists                 → the punch rules decide
+//   · holiday / non-working day      → Holiday / Rest Day (never Absent)
+//   · before the start date, or no start date at all (never recorded attendance)
+//                                    → "Not Started" — never Absent
+//   · on/after the start date        → "Absent" (the required day has no attendance)
+export function attendanceMonitoringStart(emp: any): string {
+  return emp?.attendance_start_date || "";
+}
+
+export function hasAttendanceStarted(emp: any, dateStr: string): boolean {
+  const start = attendanceMonitoringStart(emp);
+  if (!start) return false;
+  return !dateStr || dateStr >= start;
+}
+
+export function resolveDayStatus(
+  emp: any, record: any, dateStr: string, shift: any, settings: any, holidays: any[], now: Date = new Date()
+): string {
+  if (record) return calculateAttendanceStatus(record, shift, settings, holidays, now);
+  if (isHoliday(dateStr, holidays)) return "Holiday";
+  if (!isWorkingDay(dateStr, settings)) return "Rest Day";
+  return hasAttendanceStarted(emp, dateStr) ? "Absent" : "Not Started";
+}
+
 // ── Punch-sequence validation (mirrors attendanceEngine.js) ───────────────
 // The punch sequence is authoritative on the server too: FIRST IN → FIRST OUT →
 // SECOND IN → FINAL OUT. A punch may never jump over an earlier required punch,

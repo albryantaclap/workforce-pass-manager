@@ -1,6 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import {
-  resolveShift, calculateDailyStatus, getFinalOut, sameSiteLocation,
+  resolveShift, calculateDailyStatus, resolveDayStatus, getFinalOut, sameSiteLocation,
 } from '@/lib/attendanceEngine';
 import { readAllAttendanceRecords, readWithRetry } from '@/lib/attendanceFullRead';
 
@@ -69,7 +69,15 @@ export async function buildReportRowsLocally({
     const resolved = empMap.get(record.personnel_id);
     const emp = resolved || { name: record.employee_name, company: record.company };
     const shift = resolveShift(emp, assignments, shifts, settings);
-    const calcStatus = calculateDailyStatus(record, shift, settings, holidays, now);
+    // A record with a punch keeps its punch-derived status. A record with NO punch
+    // is only Absent once attendance monitoring has started for that person;
+    // before their first clock-in it is "Not Started". When the personnel record is
+    // gone, the stored record alone decides (unchanged behaviour).
+    const calcStatus = resolved
+      ? resolveDayStatus({
+        date: record.attendance_date, emp, record, shift, settings, holidays, now,
+      })
+      : calculateDailyStatus(record, shift, settings, holidays, now);
     return { record, emp, calcStatus, unresolved: !resolved, scanned_by: scannedByFor(record) };
   })
     // Personnel filters apply to EVERY row. When the personnel record is gone the

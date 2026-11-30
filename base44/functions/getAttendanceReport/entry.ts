@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.49";
-import { filterEmployees, resolveShift, calculateAttendanceStatus, matchesBranch } from "../../shared/attendanceCalc.ts";
+import { filterEmployees, resolveShift, resolveDayStatus, calculateAttendanceStatus, matchesBranch } from "../../shared/attendanceCalc.ts";
 import {
   fetchAttendanceRecordsInRange, fetchEmployeesByIds, loadShiftAssignments, attendanceIntegrity,
 } from "../../shared/attendanceRecords.ts";
@@ -65,7 +65,13 @@ export default async function (req: Request): Promise<Response> {
         const resolved = empMap.get(r.personnel_id);
         const emp = resolved || { name: r.employee_name, company: r.company };
         const shift = resolveShift(emp, assignments, shifts, settings);
-        const calcStatus = calculateAttendanceStatus(r, shift, settings, holidays, now);
+        // A record with a punch keeps its punch-derived status. A record with NO
+        // punch is only Absent once attendance monitoring has started for that
+        // person — otherwise it is "Not Started" (never Absent). When the personnel
+        // record is gone the stored record alone decides.
+        const calcStatus = resolved
+          ? resolveDayStatus(emp, r, r.attendance_date, shift, settings, holidays, now)
+          : calculateAttendanceStatus(r, shift, settings, holidays, now);
         // true only when the personnel record itself is gone — the row is still
         // reported (with its stored name) instead of being dropped.
         const unresolved = !resolved;

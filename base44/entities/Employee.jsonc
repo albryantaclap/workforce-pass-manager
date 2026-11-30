@@ -71,6 +71,11 @@
       "format": "date-time",
       "description": "Timestamp of last status change"
     },
+    "attendance_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date attendance monitoring STARTS for this person \u2014 the date of their first valid clock-in. Set automatically the first time a punch (or a manual entry with a first punch-in) is recorded for them, and never moved later. Daily Attendance uses it to decide whether a required working day with no attendance is Absent: a day BEFORE this date (or a person with no date at all, who has never recorded attendance) is 'Not Started', never Absent. Never derived from any document or camp status."
+    },
     "camp_status": {
       "type": "string",
       "enum": [

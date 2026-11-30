@@ -279,6 +279,32 @@ export const calculateDailyStatus = (record, shift, settings, holidays = [], now
   return isSplit ? 'Incomplete' : 'Missing Check-out';
 };
 
+// ── Attendance monitoring start & day status ──────────────────────────────
+// Monitoring starts with a person's FIRST VALID CLOCK-IN. That date is stored on
+// the employee record (attendance_start_date) the moment the first punch is
+// accepted and is never moved later. Mirrors base44/shared/attendanceCalc.ts.
+//
+// A required working day is only ever Absent once monitoring has started:
+//   · a punch exists              → the punch rules decide
+//   · holiday / non-working day   → Holiday / Rest Day (never Absent)
+//   · before the start date, or no start date at all (never recorded attendance)
+//                                 → "Not Started" — never Absent
+//   · on/after the start date     → "Absent"
+export const attendanceMonitoringStart = (emp) => emp?.attendance_start_date || '';
+
+export const hasAttendanceStarted = (emp, dateStr) => {
+  const start = attendanceMonitoringStart(emp);
+  if (!start) return false;
+  return !dateStr || dateStr >= start;
+};
+
+export const resolveDayStatus = ({ date, emp, record, shift, settings, holidays = [], now = new Date() }) => {
+  if (record) return calculateAttendanceState(record, shift, settings, holidays, now).effectiveStatus;
+  if (isHoliday(date, holidays)) return 'Holiday';
+  if (!isWorkingDay(date, settings)) return 'Rest Day';
+  return hasAttendanceStarted(emp, date) ? 'Absent' : 'Not Started';
+};
+
 // ── Status → color mapping (for UI) ──
 export const STATUS_COLORS = {
   'Present': { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500' },
@@ -295,6 +321,9 @@ export const STATUS_COLORS = {
   'First Out Completed': { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200', dot: 'bg-indigo-500' },
   'Second In Completed': { bg: 'bg-violet-50', text: 'text-violet-700', border: 'border-violet-200', dot: 'bg-violet-500' },
   'Manual Override': { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', dot: 'bg-purple-500' },
+  // Never recorded attendance (or a day before the first clock-in) — monitoring
+  // has not started, so the person is neither present nor absent.
+  'Not Started': { bg: 'bg-slate-50', text: 'text-slate-500', border: 'border-slate-200', dot: 'bg-slate-300' },
 };
 
 // ── Duration color logic (for table rows) ──

@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.49";
-import { filterEmployees, isWorkingDay, isHoliday, resolveShift, calculateAttendanceStatus, getFinalOut, matchesBranch } from "../../shared/attendanceCalc.ts";
+import { filterEmployees, resolveShift, resolveDayStatus, calculateAttendanceStatus, getFinalOut, matchesBranch } from "../../shared/attendanceCalc.ts";
 import { ATTENDANCE_ROSTER_QUERY } from "../../shared/attendanceRoster.ts";
 import { loadUserDirectory, resolveScannedBy, needsUserDirectory } from "../../shared/attendanceUsers.ts";
 
@@ -35,8 +35,6 @@ export default async function (req: Request): Promise<Response> {
       base44.entities.AttendanceShiftAssignment.list("-created_date", 5000),
     ]);
     const settings = settingsRows[0] || {};
-    const holiday = isHoliday(date, holidays);
-    const workingDay = isWorkingDay(date, settings);
     const now = new Date();
 
     // 2. Fetch all active employees and apply personnel filters
@@ -84,13 +82,11 @@ export default async function (req: Request): Promise<Response> {
       //    so KPIs and filtering match the Status column exactly.
       rows = filteredEmps.map((emp: any) => {
         const att = attByPersonnel.get(emp.id) || null;
-        let simpleStatus: string;
-        if (att) {
-          const shift = resolveShift(emp, assignments, shifts, settings);
-          simpleStatus = calculateAttendanceStatus(att, shift, settings, holidays, now);
-        } else {
-          simpleStatus = holiday ? "Holiday" : (workingDay ? "Absent" : "Rest Day");
-        }
+        const shift = resolveShift(emp, assignments, shifts, settings);
+        // A punch always decides. Without a punch: Holiday / Rest Day, and Absent
+        // only once attendance monitoring has started for that person — somebody
+        // who has never clocked in is "Not Started", never Absent.
+        const simpleStatus = resolveDayStatus(emp, att, date, shift, settings, holidays, now);
         return { emp, att, simpleStatus, date: att?.attendance_date || date };
       });
     } else {
@@ -154,7 +150,7 @@ export default async function (req: Request): Promise<Response> {
 
     // 7. Calculate KPIs for the entire filtered set (same logic as AttendanceKpiCards)
     let present = 0, absent = 0, late = 0, checkedIn = 0, checkedOut = 0;
-    let currentlyWorking = 0, missingCheckout = 0, onLeave = 0, restDay = 0;
+    let currentlyWorking = 0, missingCheckout = 0, onLeave = 0, restDay = 0, notStarted = 0;
 
     for (const { att, simpleStatus } of rows) {
       if (simpleStatus === "Present") present++;
@@ -166,6 +162,8 @@ export default async function (req: Request): Promise<Response> {
       else if (simpleStatus === "On Leave") onLeave++;
       else if (simpleStatus === "Rest Day") restDay++;
       else if (simpleStatus === "Holiday") restDay++;
+      // Monitoring not started — not expected to attend yet, never Absent.
+      else if (simpleStatus === "Not Started") notStarted++;
 
       const firstIn = att?.first_in_at || att?.check_in_at || "";
       // getFinalOut: a FINAL OUT is never inferred from another punch.
@@ -174,7 +172,9 @@ export default async function (req: Request): Promise<Response> {
       if (finalOut) checkedOut++;
     }
 
-    const expected = rows.length - onLeave - restDay;
+    // People whose monitoring has not started cannot be Absent, so they are not
+    // part of the expected attendance and never dilute the rate.
+    const expected = rows.length - onLeave - restDay - notStarted;
     const rate = expected > 0 ? Math.round((present / expected) * 100) : 0;
 
     // 8. Paginate
@@ -222,7 +222,7 @@ export default async function (req: Request): Promise<Response> {
       kpis: {
         total: rows.length, present, absent, late,
         checkedIn, checkedOut, currentlyWorking,
-        missingCheckout, onLeave, restDay, rate, expected,
+        missingCheckout, onLeave, restDay, notStarted, rate, expected,
       },
     });
   } catch (err: any) {

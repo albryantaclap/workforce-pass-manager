@@ -8,6 +8,8 @@ const STATUS_OPTIONS = [
   'Present', 'Absent', 'Late', 'Half Day', 'On Leave', 'Rest Day', 'Holiday',
   'Missing Check-out', 'Incomplete', 'Not Checked In',
   'First In Completed', 'First Out Completed', 'Second In Completed', 'Manual Override',
+  // Never recorded attendance — not Absent, monitoring has not started
+  'Not Started',
 ];
 
 // Shared filter bar used across Dashboard, Time Entries, Employee Summary, Reports.

@@ -1,5 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.49";
-import { filterEmployees, isWorkingDay, isHoliday, resolveShift, calculateAttendanceStatus, getFinalOut, matchesBranch } from "../../shared/attendanceCalc.ts";
+import { filterEmployees, resolveShift, resolveDayStatus, getFinalOut, matchesBranch } from "../../shared/attendanceCalc.ts";
 import { ATTENDANCE_ROSTER_QUERY } from "../../shared/attendanceRoster.ts";
 import { fetchAttendanceRecordsInRange } from "../../shared/attendanceRecords.ts";
 
@@ -24,8 +24,6 @@ export default async function (req: Request): Promise<Response> {
       base44.entities.AttendanceShiftAssignment.list("-created_date", 5000),
     ]);
     const settings = settingsRows[0] || {};
-    const holiday = isHoliday(date, holidays);
-    const workingDay = isWorkingDay(date, settings);
     const now = new Date();
 
     // 2. Fetch all active employees and apply personnel filters
@@ -59,7 +57,7 @@ export default async function (req: Request): Promise<Response> {
 
     // 4. Calculate KPIs + derived data (same logic as frontend components)
     let present = 0, absent = 0, late = 0, checkedIn = 0, checkedOut = 0;
-    let currentlyWorking = 0, missingCheckout = 0, onLeave = 0, restDay = 0;
+    let currentlyWorking = 0, missingCheckout = 0, onLeave = 0, restDay = 0, notStarted = 0;
     const clockedIn: any[] = [];
     const hourCounts: Record<number, number> = {};
     const deptMap = new Map<string, { dept: string; total: number; present: number }>();
@@ -67,13 +65,12 @@ export default async function (req: Request): Promise<Response> {
 
     for (const emp of scopedEmps) {
       const att = attByPersonnel.get(emp.id);
-      let status: string;
-      if (att) {
-        const shift = resolveShift(emp, assignments, shifts, settings);
-        status = calculateAttendanceStatus(att, shift, settings, holidays, now);
-      } else {
-        status = holiday ? "Holiday" : (workingDay ? "Absent" : "Rest Day");
-      }
+      // THE day status: a punch always decides. Without a punch the schedule
+      // decides (Holiday / Rest Day), and only a person whose attendance
+      // monitoring has STARTED (first clock-in on or before this date) can be
+      // Absent — anyone who never recorded attendance is "Not Started".
+      const shift = resolveShift(emp, assignments, shifts, settings);
+      const status = resolveDayStatus(emp, att, date, shift, settings, holidays, now);
 
       if (status === "Present") present++;
       else if (status === "Late") { present++; late++; }
@@ -84,6 +81,8 @@ export default async function (req: Request): Promise<Response> {
       else if (status === "On Leave") onLeave++;
       else if (status === "Rest Day") restDay++;
       else if (status === "Holiday") restDay++;
+      // Never recorded attendance → not expected to attend yet, never Absent.
+      else if (status === "Not Started") notStarted++;
 
       const firstIn = att?.first_in_at || att?.check_in_at || "";
       // getFinalOut: a FINAL OUT is never inferred from another punch.
@@ -108,7 +107,10 @@ export default async function (req: Request): Promise<Response> {
       if (PRESENT_STATUSES.includes(status)) entry.present++;
     }
 
-    const expected = scopedEmps.length - onLeave - restDay;
+    // Expected = the people attendance is actually required from today: the roster
+    // minus those on approved leave, rest days/holidays, and those whose monitoring
+    // has not started. They can never be Absent, so they never dilute the rate.
+    const expected = scopedEmps.length - onLeave - restDay - notStarted;
     const rate = expected > 0 ? Math.round((present / expected) * 100) : 0;
 
     // 5. Sort clocked-in by check-in time (oldest first)
@@ -130,7 +132,7 @@ export default async function (req: Request): Promise<Response> {
       kpis: {
         total: scopedEmps.length, present, absent, late,
         checkedIn, checkedOut, currentlyWorking,
-        missingCheckout, onLeave, restDay, rate, expected,
+        missingCheckout, onLeave, restDay, notStarted, rate, expected,
       },
       clockedIn: clockedIn.slice(0, 100).map(({ emp, since }: any) => ({
         id: emp.id, name: emp.name, photo_url: emp.photo_url || "",

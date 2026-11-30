@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, UserCheck, UserX, Clock, TrendingUp, LogIn, LogOut, Activity, AlertCircle } from 'lucide-react';
+import { Users, UserCheck, UserX, Clock, TrendingUp, LogIn, LogOut, Activity, AlertCircle, UserMinus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 export default function AttendanceKpiCards({ kpis }) {
   if (!kpis) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-3">
-        {Array.from({ length: 9 }).map((_, i) => (
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-3">
+        {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} className="h-[72px] rounded-xl bg-muted/40 animate-pulse" />
         ))}
       </div>
@@ -21,6 +21,8 @@ export default function AttendanceKpiCards({ kpis }) {
     { label: 'Total Employees', value: kpis.total, icon: Users, color: 'text-slate-600', bg: 'bg-slate-100' },
     { label: 'Present Today', value: kpis.present, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
     { label: 'Absent Today', value: kpis.absent, icon: UserX, color: 'text-red-600', bg: 'bg-red-50' },
+    // Monitoring not started — no clock-in history yet, so never counted Absent
+    { label: 'Not Started', value: kpis.notStarted ?? 0, icon: UserMinus, color: 'text-slate-500', bg: 'bg-slate-100' },
     { label: 'Late Arrivals', value: kpis.late, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
     { label: 'Attendance Rate', value: `${kpis.rate}%`, icon: TrendingUp, color: 'text-blue-600', bg: 'bg-blue-50' },
     { label: 'Checked In', value: kpis.checkedIn, icon: LogIn, color: 'text-teal-600', bg: 'bg-teal-50' },
@@ -30,7 +32,7 @@ export default function AttendanceKpiCards({ kpis }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-3">
       {cards.map(c => (
         <Card key={c.label} className="p-3 hover:shadow-md transition-shadow">
           <div className="flex items-center gap-2 mb-2">

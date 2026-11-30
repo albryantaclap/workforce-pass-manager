@@ -125,10 +125,17 @@ export default async function (req: Request): Promise<Response> {
         overtimeMinutes += r.overtime_minutes || Math.max(0, calculateDurationFromRecord(r) - otStartMinutes);
       }
 
-      // Absent = working days with no record (minus leave days)
-      const daysWithRecord = new Set(records.map((r) => r.attendance_date)).size;
-      const absent = Math.max(0, workingDays.length - daysWithRecord - leave);
-      const attPct = workingDays.length > 0 ? Math.round((present / workingDays.length) * 100) : 0;
+      // Absent = required working days with no attendance, counted ONLY from the
+      // day attendance monitoring started for this person (their first clock-in,
+      // Employee.attendance_start_date). Someone who never clocked in has no
+      // monitored days at all and is therefore never Absent.
+      const start = emp.attendance_start_date || "";
+      const monitoredDays = start ? workingDays.filter((d) => d >= start) : [];
+      const daysWithRecord = new Set(
+        records.map((r) => r.attendance_date).filter((d) => d && (!start || d >= start))
+      ).size;
+      const absent = Math.max(0, monitoredDays.length - daysWithRecord - leave);
+      const attPct = monitoredDays.length > 0 ? Math.round((present / monitoredDays.length) * 100) : 0;
 
       return {
         id: emp.id,
@@ -140,7 +147,9 @@ export default async function (req: Request): Promise<Response> {
         department: emp.department || "",
         current_location: emp.current_location || "",
         assigned_manager_name: emp.assigned_manager_name || "",
-        workingDays: workingDays.length,
+        // Days the person was actually monitored in this period (from their first
+        // clock-in onward) — the denominator of their own attendance percentage.
+        workingDays: monitoredDays.length,
         present,
         absent,
         late,
