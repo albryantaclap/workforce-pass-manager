@@ -90,8 +90,40 @@ export async function unarchiveItem(id, updatedBy) {
 
 // ── Transactions ──────────────────────────────────────────────────────
 
+// The server serves 5,000 rows per page, so three pages cover the whole ledger.
+const TXN_PAGE = 5000;
+
+/**
+ * The whole transaction ledger, newest first.
+ *
+ * A single read is capped at 5,000 rows by the server. Sorted newest-first, that
+ * page held only the most recent vouchers, so every older issue was missing from
+ * Stock Out, Transaction History, Available Stock and the reports — while
+ * Employee Issuance (which reads one employee's records) still showed it. Page
+ * through the ledger with the server cursor so no voucher is dropped, and
+ * de-duplicate by id in case a record reappears across pages.
+ */
+async function readAllTransactions() {
+  const out = [];
+  const seen = new Set();
+  let cursor;
+  for (let guard = 0; guard < 200; guard += 1) {
+    const options = { sort: '-created_date', limit: TXN_PAGE };
+    if (cursor) options.cursor = cursor;
+    const page = await TXN.filter({}, options);
+    if (Array.isArray(page)) {
+      page.forEach((row) => { if (!seen.has(row.id)) { seen.add(row.id); out.push(row); } });
+      break;
+    }
+    (page.items || []).forEach((row) => { if (!seen.has(row.id)) { seen.add(row.id); out.push(row); } });
+    if (!page.has_more || !page.next_cursor || page.next_cursor === cursor) break;
+    cursor = page.next_cursor;
+  }
+  return out;
+}
+
 export async function fetchTransactions(filters = {}) {
-  const all = await TXN.list('-created_date', 100000);
+  const all = await readAllTransactions();
   let result = all.filter(t => !t.is_deleted);
 
   if (filters.transaction_type) {
