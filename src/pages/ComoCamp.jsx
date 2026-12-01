@@ -45,6 +45,7 @@ import { CheckInCell, CheckOutCell } from '../components/comocamp/AttendanceCell
 import { useToast } from '@/components/ui/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import LocationGridDropdown from '../components/comocamp/LocationGridDropdown';
+import RoomTypeGridDropdown from '../components/comocamp/RoomTypeGridDropdown';
 import { computePassStatus, computeQidStatus, formatDate, normalizeDate, QID_STATUSES } from '@/utils/constants';
 import { useLookupOptions } from '@/hooks/useLookupOptions';
 import { usePermissions } from '@/lib/usePermissions';
@@ -184,6 +185,7 @@ export default function ComoCamp() {
     pidStatusOptions: allPidOptions = [],
     medicalResultOptions: allMedicalResultOptions = [],
     trainingStatusOptions: allTrainingOptions = [],
+    roomTypeOptions: allRoomTypeOptions = [],
   } = useLookupOptions();
 
   // Debounce search
@@ -722,8 +724,8 @@ export default function ComoCamp() {
   const enterEditMode = useCallback(() => {
     const snap = {}, orig = {};
     for (const e of pagedRows) {
-      snap[e.id] = { current_location: e.current_location || '', contact_details: e.contact_details || '' };
-      orig[e.id] = { current_location: e.current_location || '', contact_details: e.contact_details || '' };
+      snap[e.id] = { current_location: e.current_location || '', contact_details: e.contact_details || '', como_room_type: e.como_room_type || '' };
+      orig[e.id] = { current_location: e.current_location || '', contact_details: e.contact_details || '', como_room_type: e.como_room_type || '' };
     }
     setDrafts(snap); setOriginals(orig); setSelectedIds(new Set()); setEditMode(true);
     // The grid lives on the personnel list — leave the Dashboard tab for it.
@@ -740,7 +742,9 @@ export default function ComoCamp() {
     let n = 0;
     for (const id of Object.keys(drafts)) {
       const d = drafts[id], o = originals[id] || {};
-      if ((d.current_location ?? '').trim() !== (o.current_location ?? '') || (d.contact_details ?? '') !== (o.contact_details ?? '')) n++;
+      if ((d.current_location ?? '').trim() !== (o.current_location ?? '')
+        || (d.contact_details ?? '') !== (o.contact_details ?? '')
+        || (d.como_room_type ?? '') !== (o.como_room_type ?? '')) n++;
     }
     return n;
   }, [drafts, originals]);
@@ -752,6 +756,7 @@ export default function ComoCamp() {
       const fields = {};
       if ((d.current_location ?? '').trim() !== (o.current_location ?? '')) fields.current_location = (d.current_location || '').trim();
       if ((d.contact_details ?? '') !== (o.contact_details ?? '')) fields.contact_details = d.contact_details ?? '';
+      if ((d.como_room_type ?? '') !== (o.como_room_type ?? '')) fields.como_room_type = (d.como_room_type || '').trim();
       if (Object.keys(fields).length) changes.push({ id, fields });
     }
     if (changes.length === 0) { cancelEditMode(); return; }
@@ -1252,6 +1257,7 @@ export default function ComoCamp() {
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">PID Expiry</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">PID Days Left</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Location</TableHead>
+                  {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room Type</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-in</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-out</TableHead>}
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Contact</TableHead>
@@ -1261,11 +1267,11 @@ export default function ComoCamp() {
               <TableBody>
                 {isLoading ? (
                   Array(8).fill(0).map((_, i) => (
-                    <TableRow key={i}>{Array(16).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
+                    <TableRow key={i}>{Array(17).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
                   ))
                 ) : sorted.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={editMode ? 17 : 16} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
+                    <TableCell colSpan={editMode ? 18 : 17} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
                   </TableRow>
                 ) : (
                   pagedRows.map((emp) => (
@@ -1299,6 +1305,19 @@ export default function ComoCamp() {
                           <span className="text-xs uppercase">{emp.current_location || '—'}</span>
                         )}
                       </TableCell>
+                      {isComo && (
+                        <TableCell className="whitespace-nowrap">
+                          {editMode && drafts[emp.id] ? (
+                            <RoomTypeGridDropdown
+                              value={drafts[emp.id].como_room_type}
+                              onChange={(v) => updateDraft(emp.id, 'como_room_type', v)}
+                              options={allRoomTypeOptions}
+                            />
+                          ) : (
+                            <span className="text-xs uppercase">{emp.como_room_type || '—'}</span>
+                          )}
+                        </TableCell>
+                      )}
                       {isComo && (
                         <TableCell className="whitespace-nowrap">
                           <CheckInCell

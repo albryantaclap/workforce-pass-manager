@@ -58,7 +58,7 @@ function mergeLookups(base, allDbEntries) {
  * Returns options arrays ready to pass to InlineEditCell or select dropdowns.
  */
 export function useLookupOptions() {
-  const lookupTypes = ['company', 'company_type', 'location', 'department', 'rlic_status', 'pid_status', 'ftw_result', 'training_status', 'nationality', 'work_location'];
+  const lookupTypes = ['company', 'company_type', 'location', 'department', 'rlic_status', 'pid_status', 'ftw_result', 'training_status', 'nationality', 'work_location', 'room_type'];
 
   const queries = lookupTypes.map(type =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -80,6 +80,7 @@ export function useLookupOptions() {
     { data: dbTrainingStatuses = [] },
     { data: dbNationalities = [] },
     { data: dbWorkLocations = [] },
+    { data: dbRoomTypes = [] },
   ] = queries;
 
   return useMemo(() => ({
@@ -109,5 +110,8 @@ export function useLookupOptions() {
     workLocationOptions: dbWorkLocations
       .filter(w => !w.is_deleted)
       .map(w => ({ value: w.value, label: w.label.toUpperCase() })),
-  }), [dbCompanies, dbCompanyTypes, dbLocations, dbDepartments, dbRlicStatuses, dbPidStatuses, dbMedicalResults, dbTrainingStatuses, dbNationalities, dbWorkLocations]);
+    roomTypeOptions: dbRoomTypes
+      .filter(r => !r.is_deleted)
+      .map(r => ({ value: r.value, label: (r.label || r.value).toUpperCase() })),
+  }), [dbCompanies, dbCompanyTypes, dbLocations, dbDepartments, dbRlicStatuses, dbPidStatuses, dbMedicalResults, dbTrainingStatuses, dbNationalities, dbWorkLocations, dbRoomTypes]);
 }
