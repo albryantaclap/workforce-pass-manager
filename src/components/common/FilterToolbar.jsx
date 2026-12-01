@@ -427,7 +427,7 @@ const QUICK_OPTIONS = [
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-export function DatePickerPill({ label, from, to, onFrom, onTo, color = 'blue', fullWidth = false }) {
+export function DatePickerPill({ label, from, to, onFrom, onTo, onRange, color = 'blue', fullWidth = false }) {
   const { triggerRef, open, setOpen, pos, toggle } = usePortalDropdown();
   const [tab, setTab] = useState('quick');
   const [draftFrom, setDraftFrom] = useState('');
@@ -440,9 +440,17 @@ export function DatePickerPill({ label, from, to, onFrom, onTo, color = 'blue', 
     if (open) { setDraftFrom(from); setDraftTo(to); }
   }, [open]);
 
-  const applyRange = (f, t) => { onFrom(f); onTo(t); setOpen(false); };
+  // Both bounds go out in ONE call when the host keeps them in a single object
+  // (onRange). Calling onFrom then onTo made the second write rebuild that object
+  // from a stale snapshot, so the start date was lost and the range became
+  // "up to the end date only".
+  const commitRange = (f, t) => {
+    if (onRange) onRange(f, t);
+    else { onFrom(f); onTo(t); }
+  };
+  const applyRange = (f, t) => { commitRange(f, t); setOpen(false); };
   const applyDraft = () => applyRange(draftFrom, draftTo);
-  const clear = (e) => { e.stopPropagation(); onFrom(''); onTo(''); };
+  const clear = (e) => { e.stopPropagation(); commitRange('', ''); };
 
   const displayText = isActive
     ? (from && to ? `${from} → ${to}` : from ? `≥ ${from}` : `≤ ${to}`)
@@ -559,7 +567,7 @@ export function DatePickerPill({ label, from, to, onFrom, onTo, color = 'blue', 
       {isActive && (
         <div className="px-3 pb-2 border-t border-border/50 pt-2">
           <button
-            onMouseDown={e => { e.preventDefault(); onFrom(''); onTo(''); setOpen(false); }}
+            onMouseDown={e => { e.preventDefault(); commitRange('', ''); setOpen(false); }}
             className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
           >
             Clear filter

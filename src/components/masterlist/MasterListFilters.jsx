@@ -131,8 +131,7 @@ export default function MasterListFilters({
               fullWidth
               from={filters.dates[range.from]}
               to={filters.dates[range.to]}
-              onFrom={v => set({ dates: { ...filters.dates, [range.from]: v } })}
-              onTo={v => set({ dates: { ...filters.dates, [range.to]: v } })}
+              onRange={(f, t) => set({ dates: { ...filters.dates, [range.from]: f, [range.to]: t } })}
             />
           ))}
         </div>
