@@ -25,6 +25,7 @@ const DEFAULTS = {
   training_status: TRAINING_STATUSES.map(s => ({ value: s.value, label: s.label })),
   nationality:     [],
   work_location:  [],
+  room_type:      [],
 };
 
 const TYPE_TO_FIELD = {
@@ -38,6 +39,7 @@ const TYPE_TO_FIELD = {
   training_status: 'training_status',
   nationality:     'nationality',
   work_location:  'work_location',
+  room_type:      'como_room_type',
 };
 
 function EditModal({ entry, isBuiltin, onSave, onClose, loading }) {
@@ -406,6 +408,7 @@ export default function LookupsManager() {
           <TabsTrigger value="training_status">Training Status</TabsTrigger>
           <TabsTrigger value="nationality">Nationalities</TabsTrigger>
           <TabsTrigger value="work_location">Work Locations</TabsTrigger>
+          <TabsTrigger value="room_type">COMO Room Types</TabsTrigger>
         </TabsList>
         <TabsContent value="company"><LookupSection type="company" label="Company" /></TabsContent>
         <TabsContent value="company_type"><LookupSection type="company_type" label="Company Type" /></TabsContent>
@@ -417,6 +420,7 @@ export default function LookupsManager() {
         <TabsContent value="training_status"><LookupSection type="training_status" label="Training Status" hint="Add custom training statuses (e.g. IN PROGRESS). These will appear as options in the Training section." /></TabsContent>
         <TabsContent value="nationality"><LookupSection type="nationality" label="Nationality" hint="Add approved nationalities. Only entries in this list can be selected when adding or editing personnel records." /></TabsContent>
         <TabsContent value="work_location"><LookupSection type="work_location" label="Work Location" hint="Add approved work locations (e.g. COMO CAMP, CORRIDOR, SITE, OFFICE, OUTSIDE). Only entries in this list can be selected on the Personnel Form. Click ‘Seed from existing data’ to import all work location values currently stored on personnel/approved records." /></TabsContent>
+        <TabsContent value="room_type"><LookupSection type="room_type" label="COMO Room Type" hint="Room types offered to personnel mobilized in COMO CAMP. The COMO Room Type dropdown on the Personnel Form is enabled only when Location / Mobilized is COMO CAMP." /></TabsContent>
       </Tabs>
     </Card>
   );

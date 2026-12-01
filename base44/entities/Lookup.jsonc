@@ -14,7 +14,8 @@
         "ftw_result",
         "training_status",
         "nationality",
-        "work_location"
+        "work_location",
+        "room_type"
       ],
       "description": "Lookup category"
     },

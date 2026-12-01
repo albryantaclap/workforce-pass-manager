@@ -43,6 +43,7 @@ const emptyForm = {
   personnel_status: ONBOARDING,
   status_effective_date: '', last_working_date: '', status_reason: '', status_remarks: '',
   inactive_date: '', inactive_reason: '',
+  como_room_type: '',
   camp_status: '', camp_check_in_at: '', camp_check_out_at: '', demobilized_at: '',
   demobilization_date: '', demobilization_reason: '',
   status_changed_by: '', status_changed_at: '',
@@ -246,6 +247,10 @@ export default function EmployeeForm() {
     queryKey: ['lookups', 'work_location'],
     queryFn: () => base44.entities.Lookup.filter({ type: 'work_location' }),
   });
+  const { data: lookupRoomTypes = [] } = useQuery({
+    queryKey: ['lookups', 'room_type'],
+    queryFn: () => base44.entities.Lookup.filter({ type: 'room_type' }),
+  });
 
   // Managers: active employees with is_manager = true
   const { data: allActiveEmps = [] } = useQuery({
@@ -351,6 +356,13 @@ export default function EmployeeForm() {
       .filter(w => !w.is_deleted)
       .map(w => ({ value: w.value, label: w.label.toUpperCase() }));
   }, [lookupWorkLocations]);
+
+  // COMO Room Type options — sourced from Admin Panel → Lookups → COMO Room Types.
+  const roomTypeOptions = useMemo(() => {
+    return lookupRoomTypes
+      .filter(r => !r.is_deleted)
+      .map(r => ({ value: r.value, label: (r.label || r.value).toUpperCase() }));
+  }, [lookupRoomTypes]);
 
   useEffect(() => {
     if (existingEmp && existingEmp.length > 0) {
@@ -623,6 +635,12 @@ export default function EmployeeForm() {
 
     setForm(prev => {
       const next = { ...prev, [field]: processed };
+
+      // COMO Room Type only applies to personnel mobilized in COMO CAMP — clear it
+      // when the location changes to anything else.
+      if (field === 'current_location' && (processed || '').trim().toUpperCase() !== 'COMO CAMP') {
+        next.como_room_type = '';
+      }
 
       // Auto-recalculate RLIC status when gate pass expiry changes
       if (field === 'gate_pass_expiry') {
@@ -909,6 +927,23 @@ export default function EmployeeForm() {
               />
             </Field>
             <SelectInput field="company_type" label="Company Type" options={['MAIN', 'SUB-CONTRACTOR', 'GSO SUPERVISION']} {...tf} />
+            <SelectInput field="current_location" label="Location / Mobilized" options={allLocations} {...tf} />
+            <Field label="COMO Room Type">
+              <Select
+                value={form.como_room_type || ''}
+                onValueChange={v => handleChange('como_room_type', v)}
+                disabled={!isComoCampLocation}
+              >
+                <SelectTrigger className={!isComoCampLocation ? 'opacity-60 bg-muted/40 cursor-not-allowed' : ''}>
+                  <SelectValue placeholder={isComoCampLocation ? 'Select room type' : 'COMO CAMP only'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {roomTypeOptions.map(opt => (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
             <Field label="Department">
               <SearchableSelect
                 value={form.department || ''}
@@ -918,7 +953,6 @@ export default function EmployeeForm() {
                 emptyMessage="No matching departments found"
               />
             </Field>
-            <SelectInput field="current_location" label="Location / Mobilized" options={allLocations} {...tf} />
             <SelectInput field="dir_indir" label="DIR / INDIR" options={['DIR', 'INDIR']} {...tf} />
             <Field label="Assigned Manager">
               <SearchableSelect
