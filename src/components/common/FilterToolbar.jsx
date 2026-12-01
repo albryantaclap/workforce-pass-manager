@@ -410,13 +410,19 @@ function PillSingleSelect({ icon, label, value, onChange, options, color = 'slat
 /* ──────────────────────────────────────────────
    DatePickerPill — Quick / By Month / Date Range tabs
 ────────────────────────────────────────────── */
+// YYYY-MM-DD in the user's OWN timezone. toISOString() is UTC, which shifted
+// every quick range by a day for users ahead of UTC (a range then covered
+// yesterday→the 29th instead of the month itself, so records were missing).
+const localISO = (d) => d.toLocaleDateString('en-CA');
+const addDays = (d, days) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
 const QUICK_OPTIONS = [
-  { label: 'Today', getValue: () => { const d = new Date(); const s = d.toISOString().split('T')[0]; return { from: s, to: s }; } },
-  { label: 'This Week', getValue: () => { const d = new Date(); const day = d.getDay(); const mon = new Date(d); mon.setDate(d.getDate() - day + 1); const sun = new Date(mon); sun.setDate(mon.getDate() + 6); return { from: mon.toISOString().split('T')[0], to: sun.toISOString().split('T')[0] }; } },
-  { label: 'This Month', getValue: () => { const d = new Date(); const from = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0]; const to = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0]; return { from, to }; } },
-  { label: 'Last Month', getValue: () => { const d = new Date(); const from = new Date(d.getFullYear(), d.getMonth() - 1, 1).toISOString().split('T')[0]; const to = new Date(d.getFullYear(), d.getMonth(), 0).toISOString().split('T')[0]; return { from, to }; } },
-  { label: 'Last 30 Days', getValue: () => { const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 30); return { from: from.toISOString().split('T')[0], to: to.toISOString().split('T')[0] }; } },
-  { label: 'Last 90 Days', getValue: () => { const to = new Date(); const from = new Date(); from.setDate(to.getDate() - 90); return { from: from.toISOString().split('T')[0], to: to.toISOString().split('T')[0] }; } },
+  { label: 'Today', getValue: () => { const s = localISO(new Date()); return { from: s, to: s }; } },
+  { label: 'This Week', getValue: () => { const d = new Date(); const mon = addDays(d, 1 - (d.getDay() || 7)); return { from: localISO(mon), to: localISO(addDays(mon, 6)) }; } },
+  { label: 'This Month', getValue: () => { const d = new Date(); return { from: localISO(new Date(d.getFullYear(), d.getMonth(), 1)), to: localISO(new Date(d.getFullYear(), d.getMonth() + 1, 0)) }; } },
+  { label: 'Last Month', getValue: () => { const d = new Date(); return { from: localISO(new Date(d.getFullYear(), d.getMonth() - 1, 1)), to: localISO(new Date(d.getFullYear(), d.getMonth(), 0)) }; } },
+  { label: 'Last 30 Days', getValue: () => { const to = new Date(); return { from: localISO(addDays(to, -30)), to: localISO(to) }; } },
+  { label: 'Last 90 Days', getValue: () => { const to = new Date(); return { from: localISO(addDays(to, -90)), to: localISO(to) }; } },
 ];
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

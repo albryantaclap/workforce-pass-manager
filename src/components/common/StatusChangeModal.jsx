@@ -21,7 +21,9 @@ const TITLES = {
  * reason, since those are the statuses that carry removal details.
  */
 export default function StatusChangeModal({ open, onClose, emp, newStatus, onConfirm }) {
-  const today = new Date().toISOString().split('T')[0];
+  // The user's own calendar date — toISOString() is UTC and could pre-fill
+  // yesterday (or tomorrow), stamping a wrong inactive date.
+  const today = new Date().toLocaleDateString('en-CA');
   const [effectiveDate, setEffectiveDate] = useState(today);
   const [lastWorkingDate, setLastWorkingDate] = useState('');
   const [reason, setReason] = useState('');

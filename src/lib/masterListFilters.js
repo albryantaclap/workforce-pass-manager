@@ -276,7 +276,15 @@ export function buildMasterListFilterQuery(filters, managers = []) {
     const range = {};
     if (d[from]) range.$gte = d[from];
     if (d[to]) range.$lte = d[to];
-    if (Object.keys(range).length) query[field] = range;
+    if (!Object.keys(range).length) return;
+    if (field === 'inactive_date') {
+      // The list shows the inactivity date as inactive_date, falling back to
+      // status_effective_date — so the filter has to match BOTH, otherwise a
+      // person dated only in status_effective_date is displayed but never found.
+      groups.push({ $or: [{ inactive_date: { ...range } }, { status_effective_date: { ...range } }] });
+      return;
+    }
+    query[field] = range;
   });
 
   if (groups.length) query.$and = groups;
@@ -340,6 +348,16 @@ export async function fetchAllMasterListRows(query, { onProgress, batchSize = MA
 }
 
 // ── Exact rule (browser side) ────────────────────────────────────────────────
+/**
+ * The value a date-range filter tests for one field. The Inactive Date column
+ * shows `inactive_date` and falls back to `status_effective_date`, so the filter
+ * resolves the same way — what the list displays is what the filter matches.
+ */
+const masterDateValue = (emp, field) => {
+  if (field === 'inactive_date') return emp.inactive_date || emp.status_effective_date || '';
+  return emp[field];
+};
+
 /** Date-range test on a YYYY-MM-DD style value (an empty bound is open). */
 const inRange = (value, from, to) => {
   const d = value ? String(value).substring(0, 10) : '';
@@ -410,7 +428,8 @@ export function matchesMasterListFilters(emp, filters, ctx = {}) {
     if (!matchedManager) return false;
   }
 
-  return MASTER_DATE_RANGES.every(([from, to, field]) => inRange(emp[field], d[from], d[to]));
+  return MASTER_DATE_RANGES.every(([from, to, field]) =>
+    inRange(masterDateValue(emp, field), d[from], d[to]));
 }
 
 /** Applies the shared rule to a set of rows. */
