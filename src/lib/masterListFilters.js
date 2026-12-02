@@ -122,6 +122,7 @@ export const createEmptyMasterFilters = () => ({
   pidStatuses: [],
   gatePasses: [],
   medicals: [],
+  roomTypes: [],
   training: 'all',
   campStatus: 'all',
   managerIds: [],
@@ -145,6 +146,7 @@ export function loadMasterFilters() {
       pidStatuses: asArray(saved.pidStatuses),
       gatePasses: asArray(saved.gatePasses),
       medicals: asArray(saved.medicals),
+      roomTypes: asArray(saved.roomTypes),
       managerIds: asArray(saved.managerIds),
       dates: { ...base.dates, ...(saved.dates || {}) },
     };
@@ -166,6 +168,7 @@ export const hasActiveMasterFilters = (filters) => {
   return !!f.search ||
     list(f.companies).length > 0 || list(f.positions).length > 0 || list(f.departments).length > 0 ||
     list(f.pidStatuses).length > 0 || list(f.gatePasses).length > 0 || list(f.medicals).length > 0 ||
+    list(f.roomTypes).length > 0 ||
     list(f.managerIds).length > 0 ||
     (f.rlic && f.rlic !== 'all') || (f.locations && f.locations !== 'all') || (f.dir && f.dir !== 'all') ||
     (f.training && f.training !== 'all') || (f.campStatus && f.campStatus !== 'all') ||
@@ -191,6 +194,7 @@ export function activeMasterFilterLabels(filters) {
   if (list(f.medicals).length) {
     items.push(`Medical Result: ${list(f.medicals).map(m => MEDICAL_RESULTS.find(r => r.value === m)?.label || m).join(', ')}`);
   }
+  if (list(f.roomTypes).length) items.push(`Room Type: ${list(f.roomTypes).join(', ')}`);
   if (f.training && f.training !== 'all') items.push(`Training Status: ${f.training}`);
   if (f.campStatus && f.campStatus !== 'all') {
     const label = CAMP_STATUS_FILTER_OPTIONS.find(o => o.value === f.campStatus)?.label || f.campStatus;
@@ -230,6 +234,7 @@ export function buildMasterListFilterQuery(filters, managers = []) {
   if (list(f.departments).length) query.department = { $in: list(f.departments) };
   if (f.training && f.training !== 'all') query.training_status = f.training;
   if (f.locations && f.locations !== 'all') query.current_location = f.locations;
+  if (list(f.roomTypes).length) query.como_room_type = { $in: list(f.roomTypes) };
   if (f.dir && f.dir !== 'all') query.dir_indir = f.dir;
 
   // Independent OR groups ($and of $or) — each one mirrors the predicate.
@@ -410,6 +415,7 @@ export function matchesMasterListFilters(emp, filters, ctx = {}) {
   }
 
   if (f.locations && f.locations !== 'all' && emp.current_location !== f.locations) return false;
+  if (list(f.roomTypes).length && !list(f.roomTypes).includes(emp.como_room_type)) return false;
   if (f.dir && f.dir !== 'all' && emp.dir_indir !== f.dir) return false;
 
   // COMO Camp status — one canonical resolution (stay first, stored status as

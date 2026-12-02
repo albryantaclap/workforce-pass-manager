@@ -14,6 +14,7 @@ export function useMasterListFilterOptions() {
   const {
     companyOptions, departmentOptions, locationOptions,
     rlicStatusOptions, pidStatusOptions, medicalResultOptions, trainingStatusOptions,
+    roomTypeOptions,
   } = useLookupOptions();
 
   const { data: positionOptions = [] } = useQuery({
@@ -42,5 +43,6 @@ export function useMasterListFilterOptions() {
     pidStatusOptions,
     medicalResultOptions,
     trainingStatusOptions,
-  }), [companyOptions, positionOptions, departmentOptions, locationOptions, rlicStatusOptions, pidStatusOptions, medicalResultOptions, trainingStatusOptions]);
+    roomTypeOptions,
+  }), [companyOptions, positionOptions, departmentOptions, locationOptions, rlicStatusOptions, pidStatusOptions, medicalResultOptions, trainingStatusOptions, roomTypeOptions]);
 }

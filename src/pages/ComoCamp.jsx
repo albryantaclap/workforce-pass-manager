@@ -102,6 +102,7 @@ function loadFilters() {
       pidStatusFilter: arr(s.pidStatusFilter),
       qidStatusFilter: arr(s.qidStatusFilter),
       medicalResultFilter: arr(s.medicalResultFilter),
+      roomTypeFilter: arr(s.roomTypeFilter),
       locationFilter: arr(s.locationFilter),
       dirIndirFilter: s.dirIndirFilter || '',
       trainingScheduledFrom: s.trainingScheduledFrom || '',
@@ -148,6 +149,7 @@ export default function ComoCamp() {
   const [pidStatusFilter, setPidStatusFilter] = useState(saved.pidStatusFilter || []);
   const [qidStatusFilter, setQidStatusFilter] = useState(saved.qidStatusFilter || []);
   const [medicalResultFilter, setMedicalResultFilter] = useState(saved.medicalResultFilter || []);
+  const [roomTypeFilter, setRoomTypeFilter] = useState(saved.roomTypeFilter || []);
   const [locationFilter, setLocationFilter] = useState(saved.locationFilter || []);
   const [dirIndirFilter, setDirIndirFilter] = useState(saved.dirIndirFilter || '');
   const [trainingScheduledFrom, setTrainingScheduledFrom] = useState(saved.trainingScheduledFrom || '');
@@ -614,6 +616,7 @@ export default function ComoCamp() {
       const matchesQid = qidStatusFilter.length === 0 || qidStatusFilter.includes(effectiveQid);
       const matchesTraining = trainingStatusFilter.length === 0 || trainingStatusFilter.includes(emp.training_status);
       const matchesMedical = medicalResultFilter.length === 0 || medicalResultFilter.includes(emp.ftw_result);
+      const matchesRoomType = roomTypeFilter.length === 0 || roomTypeFilter.includes(emp.como_room_type);
       const matchesWorkLocQuick = !workLocationQuick || (emp.current_location || '').trim().toUpperCase() === workLocationQuick;
       // Attendance status filter uses the LATEST session for Checked In /
       // Checked Out (so it matches the row display and the Master List), and
@@ -644,14 +647,14 @@ export default function ComoCamp() {
       const matchPidTo = !pidIssueTo || pidDate <= pidIssueTo;
 
       return matchesSearch && matchesCompany && matchesDepartment && matchesPosition && matchesManager &&
-        matchesLocation && matchesDirIndir && matchesRlic && matchesPid && matchesQid && matchesTraining && matchesMedical &&
+        matchesLocation && matchesDirIndir && matchesRlic && matchesPid && matchesQid && matchesTraining && matchesMedical && matchesRoomType &&
         matchesWorkLocQuick &&
         matchTrainSchedFrom && matchTrainSchedTo && matchTrFrom && matchTrTo &&
         matchGpIssueFrom && matchGpIssueTo && matchGpReceivedFrom && matchGpReceivedTo && matchPidFrom && matchPidTo &&
         matchesAtt;
     });
   }, [baseDataset, search, companyFilter, departmentFilter, positionFilter, selectedManagerIds, managers,
-    locationFilter, dirIndirFilter, rlicStatusFilter, pidStatusFilter, qidStatusFilter, trainingStatusFilter, medicalResultFilter,
+    locationFilter, dirIndirFilter, rlicStatusFilter, pidStatusFilter, qidStatusFilter, trainingStatusFilter, medicalResultFilter, roomTypeFilter,
     trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo,
     gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, workLocationQuick, isComo, attendanceStatus, latestByPersonnel, daySessionIds]);
 
@@ -689,12 +692,12 @@ export default function ComoCamp() {
   useEffect(() => {
     saveFilters({
       activeTab, search, companyFilter, departmentFilter, positionFilter, rlicStatusFilter,
-      trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, locationFilter, dirIndirFilter,
+      trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, roomTypeFilter, locationFilter, dirIndirFilter,
       trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo,
       gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, page,
     });
   }, [activeTab, search, companyFilter, departmentFilter, positionFilter, rlicStatusFilter,
-    trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, locationFilter, dirIndirFilter,
+    trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, roomTypeFilter, locationFilter, dirIndirFilter,
     trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo,
     gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, page]);
 
@@ -816,6 +819,7 @@ export default function ComoCamp() {
   const hasActiveFilters = selectedManagerIds.length > 0 || searchInput || companyFilter.length > 0 ||
     departmentFilter.length > 0 || positionFilter.length > 0 || rlicStatusFilter.length > 0 ||
     trainingStatusFilter.length > 0 || pidStatusFilter.length > 0 || qidStatusFilter.length > 0 || medicalResultFilter.length > 0 ||
+    (isComo && roomTypeFilter.length > 0) ||
     (activeTab === 'all' && locationFilter.length > 0) || !!dirIndirFilter ||
     !!trainingScheduledFrom || !!trainingScheduledTo || !!trApprovedFrom || !!trApprovedTo ||
     !!gpIssueFrom || !!gpIssueTo || !!gpReceivedFrom || !!gpReceivedTo || !!pidIssueFrom || !!pidIssueTo ||
@@ -825,6 +829,7 @@ export default function ComoCamp() {
     setSelectedManagerIds([]); setSearchInput(''); setSearch('');
     setCompanyFilter([]); setDepartmentFilter([]); setPositionFilter([]);
     setRlicStatusFilter([]); setTrainingStatusFilter([]); setPidStatusFilter([]); setQidStatusFilter([]); setMedicalResultFilter([]);
+    setRoomTypeFilter([]);
     setLocationFilter([]); setDirIndirFilter('');
     setTrainingScheduledFrom(''); setTrainingScheduledTo('');
     setTrApprovedFrom(''); setTrApprovedTo('');
@@ -984,6 +989,7 @@ export default function ComoCamp() {
     if (selectedManagerIds.length) chips.push(`Manager: ${selectedManagerIds.length} selected`);
     if (dirIndirFilter) chips.push(`DIR/INDIR: ${dirIndirFilter}`);
     if (medicalResultFilter.length) chips.push(`Medical: ${medicalResultFilter.join(', ')}`);
+    if (roomTypeFilter.length) chips.push(`Room Type: ${roomTypeFilter.join(', ')}`);
     if (rlicStatusFilter.length) chips.push(`Gate Pass: ${rlicStatusFilter.join(', ')}`);
     if (trainingStatusFilter.length) chips.push(`Training: ${trainingStatusFilter.join(', ')}`);
     if (pidStatusFilter.length) chips.push(`PID Status: ${pidStatusFilter.join(', ')}`);
@@ -996,7 +1002,7 @@ export default function ComoCamp() {
     if (search) chips.push(`Search: "${search}"`);
     return chips;
   }, [isComo, locationFilter, companyFilter, departmentFilter, positionFilter, selectedManagerIds,
-    dirIndirFilter, medicalResultFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, qidStatusFilter,
+    dirIndirFilter, medicalResultFilter, roomTypeFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, qidStatusFilter,
     trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo,
     gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, search]);
 
@@ -1180,6 +1186,7 @@ export default function ComoCamp() {
         pidStatusFilter={pidStatusFilter} setPidStatusFilter={setPidStatusFilter} pidOptions={allPidOptions}
         qidStatusFilter={qidStatusFilter} setQidStatusFilter={setQidStatusFilter} qidOptions={QID_STATUSES}
         medicalResultFilter={medicalResultFilter} setMedicalResultFilter={setMedicalResultFilter} medicalOptions={allMedicalResultOptions}
+        roomTypeFilter={roomTypeFilter} setRoomTypeFilter={isComo ? setRoomTypeFilter : undefined} roomTypeOptions={allRoomTypeOptions}
         trainingScheduledFrom={trainingScheduledFrom} setTrainingScheduledFrom={setTrainingScheduledFrom}
         trainingScheduledTo={trainingScheduledTo} setTrainingScheduledTo={setTrainingScheduledTo}
         trApprovedFrom={trApprovedFrom} setTrApprovedFrom={setTrApprovedFrom}

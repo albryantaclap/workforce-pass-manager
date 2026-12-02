@@ -27,7 +27,7 @@ export default function MasterListFilters({
 
   const { companyOptions = [], positionOptions = [], departmentOptions = [], locationOptions = [],
     rlicStatusOptions = [], pidStatusOptions = [], medicalResultOptions = [], trainingStatusOptions = [],
-    managers = [] } = options || {};
+    roomTypeOptions = [], managers = [] } = options || {};
 
   const managerOptions = managers.map(m => ({ value: m.id, label: m.label }));
   const medicalOptions = [{ value: 'NEW', label: 'New' }, ...medicalResultOptions];
@@ -107,6 +107,7 @@ export default function MasterListFilters({
               {CAMP_STATUS_FILTER_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
             </SelectContent>
           </Select>
+          <MultiSelect options={roomTypeOptions} value={filters.roomTypes} onChange={v => set({ roomTypes: v })} placeholder="Room Type" className="dropdown-location" />
         </div>
 
         {/* Row 3 — manager */}
