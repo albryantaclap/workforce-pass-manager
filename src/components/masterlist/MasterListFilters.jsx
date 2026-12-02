@@ -107,11 +107,11 @@ export default function MasterListFilters({
               {CAMP_STATUS_FILTER_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <MultiSelect options={roomTypeOptions} value={filters.roomTypes} onChange={v => set({ roomTypes: v })} placeholder="Room Type" className="dropdown-location" />
         </div>
 
-        {/* Row 3 — manager */}
-        <div className="grid grid-cols-1 mb-3">
+        {/* Row 3 — room type + manager, side by side */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <MultiSelect options={roomTypeOptions} value={filters.roomTypes} onChange={v => set({ roomTypes: v })} placeholder="Room Type" className="dropdown-location" />
           <MultiSelect options={managerOptions} value={filters.managerIds} onChange={v => set({ managerIds: v })} placeholder="All Managers" className="dropdown-manager" />
         </div>
 

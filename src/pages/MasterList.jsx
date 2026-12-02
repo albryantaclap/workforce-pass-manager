@@ -99,7 +99,7 @@ export default function MasterList() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { departmentOptions, locationOptions, medicalResultOptions, trainingStatusOptions, rlicStatusOptions } = useLookupOptions();
+  const { departmentOptions, locationOptions, roomTypeOptions, medicalResultOptions, trainingStatusOptions, rlicStatusOptions } = useLookupOptions();
 
   // Inactive tab access (permission: Inactive / Demobilized → View)
   const { canView } = useRbac();
@@ -435,6 +435,7 @@ export default function MasterList() {
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Nationality</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Religion</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Location</TableHead>
+                <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room Type</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-in</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-out</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Contact</TableHead>
@@ -506,6 +507,7 @@ export default function MasterList() {
                     <TableCell className="text-xs whitespace-nowrap uppercase"><InlineEditCell value={emp.nationality} field="nationality" empId={emp.id} onSave={handleCellSave} editMode={editMode} /></TableCell>
                     <TableCell className="text-xs whitespace-nowrap uppercase"><InlineEditCell value={emp.religion} field="religion" empId={emp.id} onSave={handleCellSave} editMode={editMode} /></TableCell>
                     <TableCell className="text-xs whitespace-nowrap"><InlineEditCell value={emp.current_location} field="current_location" empId={emp.id} type="select" options={locationOptions} onSave={handleCellSave} editMode={editMode} /></TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">{emp.como_room_type || '—'}</TableCell>
                     {(() => { const att = latestAttByPersonnel.get(emp.id); const ci = att?.check_in_at ? formatDateTimeCompact(att.check_in_at) : null; return <TableCell className="text-xs whitespace-nowrap">{ci ? <><div>{ci.date}</div><div className="text-muted-foreground">{ci.time}</div></> : <span className="text-muted-foreground">—</span>}</TableCell>; })()}
                     {(() => { const att = latestAttByPersonnel.get(emp.id); const co = att?.check_out_at ? formatDateTimeCompact(att.check_out_at) : null; return <TableCell className="text-xs whitespace-nowrap">{co ? <><div>{co.date}</div><div className="text-muted-foreground">{co.time}</div></> : <span className="text-muted-foreground">—</span>}</TableCell>; })()}
                     <TableCell className="text-xs whitespace-nowrap uppercase"><InlineEditCell value={emp.contact_details} field="contact_details" empId={emp.id} onSave={handleCellSave} editMode={editMode} /></TableCell>
