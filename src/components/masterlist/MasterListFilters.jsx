@@ -76,23 +76,13 @@ export default function MasterListFilters({
           <MultiSelect options={pidStatusOptions} value={filters.pidStatuses} onChange={v => set({ pidStatuses: v })} placeholder="PID Status" className="dropdown-status" />
           <MultiSelect options={rlicStatusOptions} value={filters.gatePasses} onChange={v => set({ gatePasses: v })} placeholder="GP Statuses" className="dropdown-status" />
           <MultiSelect options={medicalOptions} value={filters.medicals} onChange={v => set({ medicals: v })} placeholder="Medical Result" className="dropdown-status" />
-          <div className="flex gap-2">
-            <Select value={filters.locations} onValueChange={v => set({ locations: v })}>
-              <SelectTrigger className="dropdown-location"><SelectValue placeholder="Location" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Locations</SelectItem>
-                {locationOptions.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={filters.dir} onValueChange={v => set({ dir: v })}>
-              <SelectTrigger className="w-28 dropdown-location"><SelectValue placeholder="Type" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="DIR">DIR</SelectItem>
-                <SelectItem value="INDIR">INDIR</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <Select value={filters.locations} onValueChange={v => set({ locations: v })}>
+            <SelectTrigger className="dropdown-location"><SelectValue placeholder="Location" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Locations</SelectItem>
+              {locationOptions.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <Select value={filters.training} onValueChange={v => set({ training: v })}>
             <SelectTrigger className="dropdown-training"><SelectValue placeholder="Training Status" /></SelectTrigger>
             <SelectContent>
@@ -109,10 +99,18 @@ export default function MasterListFilters({
           </Select>
         </div>
 
-        {/* Row 3 — room type + manager, side by side */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        {/* Row 3 — room type, manager, direct/indirect */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <MultiSelect options={roomTypeOptions} value={filters.roomTypes} onChange={v => set({ roomTypes: v })} placeholder="Room Type" className="dropdown-location" />
           <MultiSelect options={managerOptions} value={filters.managerIds} onChange={v => set({ managerIds: v })} placeholder="All Managers" className="dropdown-manager" />
+          <Select value={filters.dir} onValueChange={v => set({ dir: v })}>
+            <SelectTrigger className="dropdown-location"><SelectValue placeholder="Direct / Indirect" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="DIR">DIR</SelectItem>
+              <SelectItem value="INDIR">INDIR</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Date ranges — same pill style as the Dashboard filters */}
