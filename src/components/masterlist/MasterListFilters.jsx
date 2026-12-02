@@ -104,7 +104,11 @@ export default function MasterListFilters({
           <MultiSelect options={roomTypeOptions} value={filters.roomTypes} onChange={v => set({ roomTypes: v })} placeholder="Room Type" className="dropdown-location" />
           <MultiSelect options={managerOptions} value={filters.managerIds} onChange={v => set({ managerIds: v })} placeholder="All Managers" className="dropdown-manager" />
           <Select value={filters.dir} onValueChange={v => set({ dir: v })}>
-            <SelectTrigger className="dropdown-location"><SelectValue placeholder="Direct / Indirect" /></SelectTrigger>
+            <SelectTrigger className="dropdown-location">
+              <span className="truncate">
+                {filters.dir === 'DIR' ? 'DIR' : filters.dir === 'INDIR' ? 'INDIR' : 'Direct / Indirect'}
+              </span>
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All</SelectItem>
               <SelectItem value="DIR">DIR</SelectItem>
