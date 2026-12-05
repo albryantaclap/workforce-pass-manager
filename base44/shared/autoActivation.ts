@@ -69,17 +69,10 @@ export async function activateEmployee(base44: any, employee: any, opts: {
   const previousStatus = resolveStatus(employee) || 'Unassigned';
   if (!isEligibleForActivation(employee)) return { status: 'protected', previousStatus };
 
-  const guard = {
-    id: employee.id,
-    $or: [
-      { personnel_status: { $in: ['', 'Onboarding'] } },
-      { personnel_status: { $exists: false } },
-    ],
-    is_active: { $ne: false },
-  };
-  const fresh = listOf(await base44.asServiceRole.entities.Employee.filter(guard, undefined, 1))[0];
-  if (!fresh) return { status: 'protected', previousStatus };
-  if ((fresh.camp_status || '') === 'DEMOBILIZED') return { status: 'protected', previousStatus };
+  // Re-read the record (a single read, never a list query) so an explicit
+  // administrative change made a moment earlier is not overwritten.
+  const fresh = await base44.asServiceRole.entities.Employee.get(employee.id).catch(() => null);
+  if (!fresh || !isEligibleForActivation(fresh)) return { status: 'protected', previousStatus };
 
   const now = new Date().toISOString();
   const firstDate = opts.firstAttendanceDate || fresh.attendance_start_date || '';
@@ -173,11 +166,41 @@ async function fillMissingStartDates(base44: any, employees: any[]) {
   return firstBy;
 }
 
-/** Full scan — idempotent, changes nothing. */
-export async function buildReconciliation(base44: any) {
+/**
+ * Personnel who recorded attendance inside an optional date range.
+ * Returns null when no range was given (the full history is scanned).
+ */
+async function attendanceIdsInRange(base44: any, opts: { fromDate?: string; toDate?: string }) {
+  if (!opts.fromDate && !opts.toDate) return null;
+  const range: any = {};
+  if (opts.fromDate) range.$gte = opts.fromDate;
+  if (opts.toDate) range.$lte = opts.toDate;
+  const query: any = { attendance_date: range, is_deleted: { $ne: true } };
+
+  const ids = new Set<string>();
+  let cursor: string | null = null;
+  for (let i = 0; i < 100; i += 1) {
+    const page = await base44.asServiceRole.entities.AttendanceRecord.filter(
+      query, { sort: 'attendance_date', limit: 1000, ...(cursor ? { cursor } : {}) } as any
+    );
+    const items = listOf(page);
+    for (const r of items) if (r.personnel_id) ids.add(r.personnel_id);
+    cursor = Array.isArray(page) ? null : (page?.next_cursor || null);
+    if (!cursor || !items.length) break;
+  }
+  return ids;
+}
+
+/**
+ * Full scan — idempotent, changes nothing.
+ * fromDate / toDate narrow it to personnel who recorded attendance in that window;
+ * each person's first attendance date is still resolved from their full history.
+ */
+export async function buildReconciliation(base44: any, opts: { fromDate?: string; toDate?: string } = {}) {
   const employees = (await loadAllEmployees(base44)).filter((e: any) => e && e.id);
   const firstBy = await fillMissingStartDates(base44, employees);
   const firstDateFor = (emp: any) => emp.attendance_start_date || firstBy.get(emp.id) || '';
+  const inRange = await attendanceIdsInRange(base44, opts);
 
   const eligible: any[] = [];
   const protectedList: any[] = [];
@@ -188,6 +211,7 @@ export async function buildReconciliation(base44: any) {
   for (const emp of employees) {
     const firstDate = firstDateFor(emp);
     if (!firstDate) continue;
+    if (inRange && !inRange.has(emp.id)) continue;
     withAttendance += 1;
     if (resolveStatus(emp) === 'Active on Site') { alreadyActive += 1; continue; }
     if (!isEligibleForActivation(emp)) {
@@ -217,8 +241,8 @@ export function summarizeReconciliation(scan: any) {
 }
 
 /** Apply — safe to run repeatedly: already Active people are never re-activated. */
-export async function applyReconciliation(base44: any, opts: { batchRef: string; updatedBy?: string }) {
-  const scan = await buildReconciliation(base44);
+export async function applyReconciliation(base44: any, opts: { batchRef: string; updatedBy?: string; fromDate?: string; toDate?: string }) {
+  const scan = await buildReconciliation(base44, { fromDate: opts.fromDate, toDate: opts.toDate });
   let activated = 0;
   const failed: any[] = [];
 

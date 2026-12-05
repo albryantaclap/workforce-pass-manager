@@ -56,8 +56,10 @@ Deno.serve(async (req) => {
     const { allowed } = await checkPermission(base44, user, 'attendance.settings.manage');
     if (!allowed) return Response.json({ error: 'Forbidden: administrator access required' }, { status: 403 });
 
+    const range = { fromDate: body.from_date || '', toDate: body.to_date || '' };
+
     if (action === 'preview') {
-      const scan = await buildReconciliation(base44);
+      const scan = await buildReconciliation(base44, range);
       return Response.json({
         summary: summarizeReconciliation(scan),
         eligible_sample: scan.eligible.slice(0, 25).map((item: any) => ({
@@ -71,7 +73,7 @@ Deno.serve(async (req) => {
     if (action === 'apply') {
       const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const batchRef = `SYNC-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const result = await applyReconciliation(base44, { batchRef, updatedBy: user.email || '' });
+      const result = await applyReconciliation(base44, { batchRef, updatedBy: user.email || '', ...range });
       return Response.json({
         batch_ref: batchRef,
         summary: summarizeReconciliation(result),
