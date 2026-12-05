@@ -22,6 +22,8 @@ export function isActivationCandidate(employee) {
   if (!employee) return true;
   if (employee.is_active === false) return false;
   if ((employee.camp_status || '') === 'DEMOBILIZED') return false;
+  if (employee.inactive_date) return false;
+  if (employee.inactive_reason) return false;
   const status = employee.personnel_status || '';
   return !status || status === 'Onboarding';
 }

@@ -37,6 +37,10 @@ export function isEligibleForActivation(emp: any): boolean {
   if (!emp?.id) return false;
   if (emp.is_active === false) return false;
   if ((emp.camp_status || '') === 'DEMOBILIZED') return false;
+  // Anyone carrying an inactivity marker is never activated, even when the
+  // status field itself was left blank or on Onboarding.
+  if (emp.inactive_date) return false;
+  if (emp.inactive_reason) return false;
   return ELIGIBLE_STATUSES.includes(resolveStatus(emp));
 }
 
