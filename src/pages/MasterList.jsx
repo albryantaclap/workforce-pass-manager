@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PillTabsBar from '@/components/common/PillTabsBar';
 import MasterListFilters from '@/components/masterlist/MasterListFilters';
+import AddPersonnelOptions from '@/components/masterlist/AddPersonnelOptions';
 import { Plus, Eye, Pencil, Trash2, Upload, X, PencilLine, UserX, HardHat, UserPlus, Download } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import StatusChangeModal from '../components/common/StatusChangeModal';
@@ -58,6 +59,8 @@ export default function MasterList() {
   const { managers } = useManagerFilter();
   const [editMode, setEditMode] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  // Add Personnel opens a chooser: single form, bulk grid, or Excel/CSV import.
+  const [addPersonnelOpen, setAddPersonnelOpen] = useState(false);
   // 'all' = Active on Site + Onboarding (the active roster). The Inactive tab
   // lists non-active personnel and restores itself after returning from Edit.
   const [activeTab, setActiveTab] = useState(() => readReturnContext()?.tab === 'inactive' ? 'inactive' : 'all');
@@ -366,9 +369,9 @@ export default function MasterList() {
             </Link>
           )}
           {canEdit && (
-            <Link to="/employees/new">
-              <Button><Plus className="w-4 h-4 mr-2" /> Add Personnel</Button>
-            </Link>
+            <Button onClick={() => setAddPersonnelOpen(true)}>
+              <Plus className="w-4 h-4 mr-2" /> Add Personnel
+            </Button>
           )}
         </div>
       </div>
@@ -659,6 +662,8 @@ export default function MasterList() {
         onClose={() => setStatusModal(s => ({ ...s, open: false }))}
         onConfirm={(data) => { statusChangeMutation.mutate(data); }}
       />
+
+      <AddPersonnelOptions open={addPersonnelOpen} onOpenChange={setAddPersonnelOpen} />
     </div>
   );
 }

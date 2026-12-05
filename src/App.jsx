@@ -9,6 +9,7 @@ import PendingApprovalScreen from '@/components/PendingApprovalScreen';
 import AppLayout from './components/layout/AppLayout';
 import Dashboard from './pages/Dashboard';
 import MasterList from './pages/MasterList';
+import BulkPersonnelRegister from './pages/BulkPersonnelRegister';
 import EmployeeForm from './pages/EmployeeForm';
 import EmployeeDetail from './pages/EmployeeDetail';
 import MedicalTracker from './pages/MedicalTracker';
@@ -85,6 +86,7 @@ const AuthenticatedApp = () => {
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/master-list" element={<MasterList />} />
+        <Route path="/master-list/bulk-register" element={<BulkPersonnelRegister />} />
         <Route path="/employees/new" element={<EmployeeForm />} />
         <Route path="/employees/:id" element={<EmployeeDetail />} />
         <Route path="/employees/:id/edit" element={<EmployeeForm />} />

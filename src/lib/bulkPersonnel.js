@@ -40,6 +40,14 @@ export const FIELD_BY_KEY = BULK_FIELDS.reduce((acc, f) => { acc[f.key] = f; ret
 
 export const emptyBulkRow = () => BULK_FIELDS.reduce((acc, f) => { acc[f.key] = ''; return acc; }, { assigned_manager_id: '' });
 
+/** Identifiers that make a personnel record unique, with the label shown to users. */
+export const IDENTIFIER_LABELS = {
+  qid_no: 'QID No.',
+  staff_no: 'Staff No.',
+  pid: 'PID No.',
+  pp_no: 'Passport No.',
+};
+
 /** Fields that must never be treated as numbers (leading zeros matter). */
 export const TEXT_IDENTIFIERS = ['staff_no', 'qid_no', 'pp_no', 'pid', 'contact_details'];
 

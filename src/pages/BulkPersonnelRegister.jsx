@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
 import { usePermissions } from '@/lib/usePermissions';
 import { useLookupOptions } from '@/hooks/useLookupOptions';
@@ -16,14 +16,14 @@ import CommonInfoPanel from '@/components/bulkreg/CommonInfoPanel';
 import ImportDialog from '@/components/bulkreg/ImportDialog';
 import RegistrationSummaryDialog from '@/components/bulkreg/RegistrationSummaryDialog';
 import BulkBatchesPanel from '@/components/bulkreg/BulkBatchesPanel';
+import DuplicateReviewDialog from '@/components/bulkreg/DuplicateReviewDialog';
 import {
   BULK_FIELDS, emptyBulkRow, normalizeBulkRow, validateBulkRow, normalizeDateValue, chunkArray,
-  downloadBatchResultReport, TEXT_IDENTIFIERS,
+  downloadBatchResultReport, IDENTIFIER_LABELS,
 } from '@/lib/bulkPersonnel';
-import { IDENTIFIER_LABELS } from '@/lib/bulkIdentifiers';
 import {
-  ArrowLeft, Table2, History, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Copy, Loader2,
-  Download, FileSpreadsheet, UserPlus, RefreshCw,
+  ArrowLeft, Table2, History, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Copy,
+  Download, FileSpreadsheet, UserPlus, RefreshCw, Loader2,
 } from 'lucide-react';
 
 const toArray = (res) => (Array.isArray(res) ? res : (res?.items || []));
@@ -44,7 +44,7 @@ const recordToRow = (record) => ({
   _status: record.status || 'Pending',
   _errors: record.errors || [],
   _warnings: record.warnings || [],
-  _duplicate: record.duplicate_of || record.message
+  _duplicate: record.status === 'Duplicate'
     ? { employee_id: record.duplicate_of, employee_name: record.duplicate_name, field: record.duplicate_field, message: record.message }
     : null,
 });
@@ -70,13 +70,14 @@ export default function BulkPersonnelRegister() {
   const [tab, setTab] = useState('grid');
   const [statusFilter, setStatusFilter] = useState('all');
   const [importOpen, setImportOpen] = useState(false);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const [resultBatch, setResultBatch] = useState(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [refreshKey, setRefreshKey] = useState(0);
-  const [historyTick, setHistoryTick] = useState(0);
+  const [, setHistoryTick] = useState(0);
 
   const [visibleKeys, setVisibleKeys] = useState(() => {
     try {
@@ -125,15 +126,6 @@ export default function BulkPersonnelRegister() {
   }), [lookups, positionOptions, managerOptions]);
 
   const refs = useMemo(() => ({
-    companies: lookups.companyOptions,
-    departments: lookups.departmentOptions,
-    locations: lookups.locationOptions,
-    nationalities: lookups.nationalityOptions,
-    positions: positionOptions,
-    managers: managerOptions,
-  }), [lookups, positionOptions, managerOptions]);
-
-  const templateRefs = useMemo(() => ({
     companies: lookups.companyOptions,
     departments: lookups.departmentOptions,
     locations: lookups.locationOptions,
@@ -488,7 +480,7 @@ export default function BulkPersonnelRegister() {
   };
 
   /* ───────────────── Batch persistence ───────────────── */
-  const ensureBatch = async (status = 'Draft') => {
+  const ensureBatch = async (status = 'Draft', rowCount = 0) => {
     if (batchId) return batchId;
     const reference = `BR-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
     const created = await base44.entities.BulkRegistrationBatch.create({
@@ -496,7 +488,7 @@ export default function BulkPersonnelRegister() {
       batch_name: batchName || `Bulk Registration ${new Date().toLocaleDateString()}`,
       status,
       method,
-      total_records: rows.length,
+      total_records: rowCount,
       validation_status: 'Not Validated',
     });
     setBatchId(created.id);
@@ -504,9 +496,9 @@ export default function BulkPersonnelRegister() {
     return created.id;
   };
 
-  const persistRows = async (id) => {
+  const persistRows = async (id, rowsToSave) => {
     await base44.entities.BulkRegistrationRow.deleteMany({ batch_id: id, status: { $ne: 'Registered' } });
-    const payloads = rows.map((row, index) => ({
+    const payloads = rowsToSave.map((row, index) => ({
       batch_id: id,
       row_index: index,
       payload: pickPayload(row),
@@ -527,8 +519,8 @@ export default function BulkPersonnelRegister() {
     if (!rows.length) return;
     setBusy(true);
     try {
-      const id = await ensureBatch('Draft');
-      await persistRows(id);
+      const id = await ensureBatch('Draft', rows.length);
+      await persistRows(id, rows);
       await base44.entities.BulkRegistrationBatch.update(id, {
         status: 'Draft',
         total_records: rows.length,
@@ -606,9 +598,14 @@ export default function BulkPersonnelRegister() {
         setBusy(false);
         return;
       }
+      if (!validOnly && targets.length !== checked.length) {
+        toast({ title: 'Some rows are not valid', description: 'Use “Register Valid Records Only”, then correct the remaining rows.', variant: 'destructive' });
+        setBusy(false);
+        return;
+      }
 
-      const id = await ensureBatch('Processing');
-      const saved = await persistRows(id);
+      const id = await ensureBatch('Processing', checked.length);
+      const saved = await persistRows(id, checked);
       const byIndex = new Map(saved.map(rec => [rec.row_index, rec.id]));
 
       const jobs = [];
@@ -618,11 +615,7 @@ export default function BulkPersonnelRegister() {
         if (recordId) jobs.push(recordId);
       });
 
-      if (validOnly) {
-        // Same set: only rows that passed validation are ever sent.
-        // Rows that failed stay in the grid untouched.
-      }
-
+      // Only rows that passed validation are ever sent; failed rows stay in the grid untouched.
       setProgress({ done: 0, total: jobs.length });
       const results = [];
       for (const part of chunkArray(jobs, 50)) {
@@ -734,7 +727,7 @@ export default function BulkPersonnelRegister() {
           <CommonInfoPanel
             common={common}
             setCommon={setCommon}
-            options={templateRefs}
+            options={refs}
             onApply={applyCommon}
             selectedCount={selectedIds.size}
             rowCount={rows.length}
@@ -743,7 +736,7 @@ export default function BulkPersonnelRegister() {
           <BulkToolbar
             rowCount={rows.length}
             selectedCount={selectedIds.size}
-            canUndo={undoStack.current.length > 0 || historyTick < 0}
+            canUndo={undoStack.current.length > 0}
             canRedo={redoStack.current.length > 0}
             busy={busy}
             dirty={dirty}
@@ -787,6 +780,27 @@ export default function BulkPersonnelRegister() {
             </div>
           </div>
 
+          {busy && progress.total > 0 && (
+            <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              <span className="text-[11px] font-medium">Registering personnel…</span>
+              <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} className="h-1.5 flex-1" />
+              <span className="text-[11px] tabular-nums text-muted-foreground">{progress.done} / {progress.total}</span>
+            </div>
+          )}
+
+          {counts.duplicates > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2">
+              <p className="text-[11px] text-orange-800">
+                <span className="font-semibold">{counts.duplicates} row(s)</span> match personnel already in the Master List.
+                They are skipped during registration — nothing is overwritten.
+              </p>
+              <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setDuplicatesOpen(true)}>
+                Review Duplicates
+              </Button>
+            </div>
+          )}
+
           <BulkGrid
             rows={filteredRows}
             fields={fields}
@@ -813,12 +827,28 @@ export default function BulkPersonnelRegister() {
       <ImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
-        refs={templateRefs}
+        refs={refs}
         onImported={(imported) => {
           setMethod('Excel / CSV Import');
           commit(prev => [...prev, ...imported.map(row => ({ ...row, id: crypto.randomUUID(), _status: 'Pending', _errors: [], _warnings: [], _duplicate: null }))]);
           setTab('grid');
           toast({ title: 'Records added', description: `${imported.length} row(s) added to the grid. Validate before registering.` });
+        }}
+      />
+
+      <DuplicateReviewDialog
+        open={duplicatesOpen}
+        onOpenChange={setDuplicatesOpen}
+        rows={rows
+          .map((row, index) => ({ ...row, _rowNumber: index + 1 }))
+          .filter(row => row._status === 'Duplicate')}
+        onCorrect={(rowId) => {
+          setStatusFilter('all');
+          setActiveCell({ rowId, fieldKey: 'name', colIndex: 0 });
+          setTimeout(() => {
+            const node = document.querySelector(`[data-cell="${rowId}:name"]`);
+            if (node) { node.focus(); if (node.select) node.select(); }
+          }, 80);
         }}
       />
 

@@ -79,10 +79,9 @@ export default function BulkGrid({
     const [cMin, cMax] = range.anchor.colIndex <= range.focus.colIndex
       ? [range.anchor.colIndex, range.focus.colIndex]
       : [range.focus.colIndex, range.anchor.colIndex];
+    if (rMin === rMax && cMin === cMax) return false;
     const rowIndex = indexById.get(rowId);
-    const fieldIndex = fields.findIndex((f) => f.key === activeCell?.fieldKey);
-    const currentCol = colIndex;
-    return rowIndex >= rMin && rowIndex <= rMax && currentCol >= cMin && currentCol <= cMax && (rMin !== rMax || cMin !== cMax || fieldIndex !== currentCol);
+    return rowIndex >= rMin && rowIndex <= rMax && colIndex >= cMin && colIndex <= cMax;
   };
 
   const moveActive = (rowId, fieldKey, direction) => {
@@ -146,7 +145,7 @@ export default function BulkGrid({
   const handleContainerKeyDown = (e) => {
     const multi = range && (range.anchor.rowId !== range.focus.rowId || range.anchor.colIndex !== range.focus.colIndex);
     if (!multi) return;
-    if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.tagName !== 'INPUT') {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       onClearRange();
     }
@@ -301,8 +300,6 @@ export default function BulkGrid({
             const status = row._status || 'Pending';
             const isSelected = selectedIds.has(row.id);
             const duplicate = row._duplicate;
-            const rowError = (row._errors || [])[0];
-            const rowWarning = (row._warnings || [])[0];
             return (
               <tr
                 key={row.id}
@@ -371,9 +368,7 @@ export default function BulkGrid({
         <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-500" /> Warning</span>
         <span className="flex items-center gap-1"><XCircle className="h-3 w-3 text-red-500" /> Invalid</span>
         <span className="flex items-center gap-1"><CopyIcon className="h-3 w-3 text-orange-500" /> Duplicate</span>
-        {rowError && <span className="text-red-600">{rowError.message}</span>}
-        {!rowError && rowWarning && <span className="text-amber-600">{rowWarning.message}</span>}
-        {!rowError && !rowWarning && duplicate?.message && <span className="text-orange-600">{duplicate.message}</span>}
+        <span className="ml-auto">Hover a cell marker to read the message</span>
       </div>
     </div>
   );
