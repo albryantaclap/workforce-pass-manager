@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, Copy as CopyIcon, CheckCircle2, XCircle, Users } from 'lucide-react';
+import { AlertTriangle, Copy as CopyIcon, CheckCircle2, XCircle, Users, ChevronDown } from 'lucide-react';
+import CellPicker from '@/components/bulkreg/CellPicker';
 
 const ROW_H = 34;
 const ROWNUM_W = 44;
@@ -47,6 +48,9 @@ export default function BulkGrid({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportH, setViewportH] = useState(560);
   const dragAnchor = useRef(null);
+  const [picker, setPicker] = useState(null);
+
+  const openPicker = (rowId, field, anchorEl) => setPicker({ rowId, fieldKey: field.key, anchorEl });
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -211,22 +215,58 @@ export default function BulkGrid({
       );
     }
 
-    if (field.type === 'enum' || field.type === 'lookup') {
-      const options = field.type === 'enum' ? field.options : (optionMap[field.lookup] || []);
-      const known = options.some(o => (o.value ?? o) === value);
+    if (field.type === 'datetime') {
       return (
-        <select
+        <input
           {...common}
+          type="datetime-local"
+          value={String(value).slice(0, 16)}
+          onChange={(e) => onCellChange(row.id, field.key, e.target.value, field)}
+        />
+      );
+    }
+
+    if (field.type === 'number') {
+      return (
+        <input
+          {...common}
+          type="number"
           value={value}
           onChange={(e) => onCellChange(row.id, field.key, e.target.value, field)}
-          className={cn(common.className, 'cursor-pointer', !value && 'text-muted-foreground')}
+        />
+      );
+    }
+
+    if (field.type === 'enum' || field.type === 'lookup') {
+      const isOpen = picker?.rowId === row.id && picker?.fieldKey === field.key;
+      return (
+        <div
+          {...common}
+          role="button"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isOpen) setPicker(null);
+            else openPicker(row.id, field, e.currentTarget);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
+              e.preventDefault();
+              openPicker(row.id, field, e.currentTarget);
+              return;
+            }
+            handleKeyDown(e, row, field, colIndex);
+          }}
+          className={cn(
+            common.className,
+            'flex cursor-pointer items-center justify-between gap-1 pr-1',
+            !value && 'text-muted-foreground',
+            isOpen && 'ring-1 ring-inset ring-primary'
+          )}
         >
-          <option value="">—</option>
-          {options.map(o => (
-            <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>
-          ))}
-          {value && !known ? <option value={value}>{value}</option> : null}
-        </select>
+          <span className="truncate">{value || '—'}</span>
+          <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-40" />
+        </div>
       );
     }
 
@@ -252,7 +292,10 @@ export default function BulkGrid({
   return (
     <div
       ref={scrollRef}
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(e) => {
+        setScrollTop(e.currentTarget.scrollTop);
+        if (picker) setPicker(null);
+      }}
       onPaste={handlePaste}
       onKeyDown={handleContainerKeyDown}
       className="doc-lines-scroll rounded-xl border bg-card"
@@ -362,6 +405,23 @@ export default function BulkGrid({
           )}
         </tbody>
       </table>
+
+      {picker && (() => {
+        const pickedRow = rows.find(r => r.id === picker.rowId);
+        const pickedField = fields.find(f => f.key === picker.fieldKey);
+        if (!pickedRow || !pickedField) return null;
+        const options = pickedField.type === 'enum' ? pickedField.options : (optionMap[pickedField.lookup] || []);
+        return (
+          <CellPicker
+            anchorEl={picker.anchorEl}
+            options={options}
+            value={pickedRow[pickedField.key] || ''}
+            width={Math.max(220, pickedField.width)}
+            onSelect={(next) => onCellChange(pickedRow.id, pickedField.key, next, pickedField)}
+            onClose={() => setPicker(null)}
+          />
+        );
+      })()}
 
       <div className="pointer-events-none sticky bottom-0 left-0 z-30 flex flex-wrap items-center gap-3 border-t bg-background/95 px-3 py-1.5 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Valid</span>

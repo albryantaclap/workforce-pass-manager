@@ -18,8 +18,8 @@ import RegistrationSummaryDialog from '@/components/bulkreg/RegistrationSummaryD
 import BulkBatchesPanel from '@/components/bulkreg/BulkBatchesPanel';
 import DuplicateReviewDialog from '@/components/bulkreg/DuplicateReviewDialog';
 import {
-  BULK_FIELDS, emptyBulkRow, normalizeBulkRow, validateBulkRow, normalizeDateValue, chunkArray,
-  downloadBatchResultReport, IDENTIFIER_LABELS,
+  BULK_FIELDS, emptyBulkRow, normalizeBulkRow, validateBulkRow, normalizeDateValue, normalizeDateTimeValue,
+  chunkArray, downloadBatchResultReport, IDENTIFIER_LABELS,
 } from '@/lib/bulkPersonnel';
 import {
   ArrowLeft, Table2, History, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Copy,
@@ -33,7 +33,7 @@ const ALL_KEYS = BULK_FIELDS.map(f => f.key);
 
 const pickPayload = (row) => {
   const payload = {};
-  [...ALL_KEYS, 'assigned_manager_id'].forEach((key) => { payload[key] = row[key] ?? ''; });
+  ALL_KEYS.forEach((key) => { payload[key] = row[key] ?? ''; });
   return payload;
 };
 
@@ -81,8 +81,9 @@ export default function BulkPersonnelRegister() {
 
   const [visibleKeys, setVisibleKeys] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('bulkRegColumns') || 'null');
-      if (Array.isArray(saved) && saved.length) return saved.filter(k => ALL_KEYS.includes(k));
+      const saved = JSON.parse(localStorage.getItem('bulkRegColumnsV2') || 'null');
+      const kept = Array.isArray(saved) ? saved.filter(k => ALL_KEYS.includes(k)) : [];
+      if (kept.length) return kept;
     } catch (e) { /* ignore */ }
     return ALL_KEYS;
   });
@@ -92,7 +93,7 @@ export default function BulkPersonnelRegister() {
   const lastEditCell = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem('bulkRegColumns', JSON.stringify(visibleKeys));
+    localStorage.setItem('bulkRegColumnsV2', JSON.stringify(visibleKeys));
   }, [visibleKeys]);
 
   const { data: positionRows = [] } = useQuery({
@@ -101,38 +102,38 @@ export default function BulkPersonnelRegister() {
     staleTime: 120000,
   });
 
-  const { data: managerRows = [] } = useQuery({
-    queryKey: ['bulk-managers'],
-    queryFn: async () => toArray(await base44.entities.Employee.filter({ is_manager: true }, { sort: 'name', limit: 5000 })),
-    staleTime: 120000,
-  });
-
   const positionOptions = useMemo(
     () => [...new Set(positionRows.map(p => p.name).filter(Boolean))].sort().map(name => ({ value: name, label: name })),
     [positionRows]
   );
-  const managerOptions = useMemo(
-    () => managerRows.map(m => ({ value: m.name, label: m.name, id: m.id })).filter(o => o.value),
-    [managerRows]
-  );
 
   const optionMap = useMemo(() => ({
     company: lookups.companyOptions,
+    company_type: lookups.companyTypeOptions,
     department: lookups.departmentOptions,
     location: lookups.locationOptions,
     nationality: lookups.nationalityOptions,
     position: positionOptions,
-    manager: managerOptions,
-  }), [lookups, positionOptions, managerOptions]);
+    room_type: lookups.roomTypeOptions,
+    rlic_status: lookups.rlicStatusOptions,
+    pid_status: lookups.pidStatusOptions,
+    ftw_result: lookups.medicalResultOptions,
+    training_status: lookups.trainingStatusOptions,
+  }), [lookups, positionOptions]);
 
   const refs = useMemo(() => ({
     companies: lookups.companyOptions,
+    companyTypes: lookups.companyTypeOptions,
     departments: lookups.departmentOptions,
     locations: lookups.locationOptions,
     nationalities: lookups.nationalityOptions,
     positions: positionOptions,
-    managers: managerOptions,
-  }), [lookups, positionOptions, managerOptions]);
+    roomTypes: lookups.roomTypeOptions,
+    rlicStatuses: lookups.rlicStatusOptions,
+    pidStatuses: lookups.pidStatusOptions,
+    medicalResults: lookups.medicalResultOptions,
+    trainingStatuses: lookups.trainingStatusOptions,
+  }), [lookups, positionOptions]);
 
   const fields = useMemo(() => BULK_FIELDS.filter(f => visibleKeys.includes(f.key)), [visibleKeys]);
 
@@ -216,11 +217,8 @@ export default function BulkPersonnelRegister() {
     setRows(prev => prev.map((row) => {
       if (row.id !== rowId) return row;
       const next = resetRowValidation({ ...row, [key]: value });
-      if (key === 'assigned_manager_name') {
-        const manager = managerOptions.find(m => m.value === value);
-        next.assigned_manager_id = manager?.id || '';
-      }
       if (field?.type === 'date') next[key] = normalizeDateValue(value);
+      if (field?.type === 'datetime') next[key] = normalizeDateTimeValue(value);
       return next;
     }));
     setDirty(true);
@@ -243,7 +241,9 @@ export default function BulkPersonnelRegister() {
           const raw = String(cell ?? '').trim();
           out[rowIndex + r] = resetRowValidation({
             ...out[rowIndex + r],
-            [field.key]: field.type === 'date' ? normalizeDateValue(raw) : raw,
+            [field.key]: field.type === 'date' ? normalizeDateValue(raw)
+              : field.type === 'datetime' ? normalizeDateTimeValue(raw)
+                : raw,
           });
         });
       });

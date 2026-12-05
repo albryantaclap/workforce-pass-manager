@@ -1,11 +1,10 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, Layers, Users, UserCog, MapPin, ArrowLeftRight, Handshake, Globe2, BadgeCheck } from 'lucide-react';
-import { PERSONNEL_STATUSES } from '@/lib/personnelStatus';
+import { Building2, Layers, Users, MapPin, BedDouble, Handshake, Globe2, ChevronDown, BadgeCheck, Briefcase } from 'lucide-react';
+import CellPicker from '@/components/bulkreg/CellPicker';
 
 const Field = ({ icon, label, children }) => (
   <div className="space-y-1 min-w-0">
@@ -16,19 +15,35 @@ const Field = ({ icon, label, children }) => (
   </div>
 );
 
-const OptionSelect = ({ value, onChange, options, placeholder }) => (
-  <Select value={value || 'none'} onValueChange={(v) => onChange(v === 'none' ? '' : v)}>
-    <SelectTrigger className="h-8 text-xs">
-      <SelectValue placeholder={placeholder} />
-    </SelectTrigger>
-    <SelectContent>
-      <SelectItem value="none">— {placeholder} —</SelectItem>
-      {options.map(o => (
-        <SelectItem key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-);
+/** Searchable dropdown for the shared values. */
+const OptionField = ({ value, onChange, options, placeholder }) => {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-8 w-full items-center justify-between gap-1 rounded-md border bg-background px-2 text-left text-xs hover:bg-muted/40"
+      >
+        <span className={`truncate ${value ? '' : 'text-muted-foreground'}`}>{value || `— ${placeholder} —`}</span>
+        <ChevronDown className="h-3 w-3 shrink-0 opacity-50" />
+      </button>
+      {open && (
+        <CellPicker
+          anchorEl={triggerRef.current}
+          options={options || []}
+          value={value || ''}
+          width={240}
+          onSelect={onChange}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+};
 
 /**
  * Shared information applied to many rows at once. It never writes to the
@@ -60,44 +75,31 @@ export default function CommonInfoPanel({ common, setCommon, options, onApply, s
 
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2">
           <Field icon={<Building2 className="w-3 h-3" />} label="Company">
-            <OptionSelect value={common.company} onChange={v => patch('company', v)} options={options.companies} placeholder="Company" />
+            <OptionField value={common.company} onChange={v => patch('company', v)} options={options.companies} placeholder="Company" />
+          </Field>
+          <Field icon={<Briefcase className="w-3 h-3" />} label="Company Type">
+            <OptionField value={common.company_type} onChange={v => patch('company_type', v)} options={options.companyTypes} placeholder="Company Type" />
           </Field>
           <Field icon={<Layers className="w-3 h-3" />} label="Department">
-            <OptionSelect value={common.department} onChange={v => patch('department', v)} options={options.departments} placeholder="Department" />
+            <OptionField value={common.department} onChange={v => patch('department', v)} options={options.departments} placeholder="Department" />
           </Field>
-          <Field icon={<BadgeCheck className="w-3 h-3" />} label="Designation / Position">
-            <OptionSelect value={common.position_application} onChange={v => patch('position_application', v)} options={options.positions} placeholder="Designation" />
+          <Field icon={<BadgeCheck className="w-3 h-3" />} label="Position (Application)">
+            <OptionField value={common.position_application} onChange={v => patch('position_application', v)} options={options.positions} placeholder="Position" />
           </Field>
-          <Field icon={<UserCog className="w-3 h-3" />} label="Manager">
-            <OptionSelect
-              value={common.assigned_manager_name}
-              onChange={(v) => {
-                const manager = (options.managers || []).find(m => m.value === v);
-                setCommon(prev => ({ ...prev, assigned_manager_name: v, assigned_manager_id: manager?.id || '' }));
-              }}
-              options={options.managers}
-              placeholder="Manager"
-            />
+          <Field icon={<Users className="w-3 h-3" />} label="Designation (Org Chart)">
+            <OptionField value={common.designation_org_chart} onChange={v => patch('designation_org_chart', v)} options={options.positions} placeholder="Designation" />
           </Field>
-          <Field icon={<MapPin className="w-3 h-3" />} label="Branch / Location">
-            <OptionSelect value={common.current_location} onChange={v => patch('current_location', v)} options={options.locations} placeholder="Location" />
+          <Field icon={<MapPin className="w-3 h-3" />} label="Location">
+            <OptionField value={common.current_location} onChange={v => patch('current_location', v)} options={options.locations} placeholder="Location" />
           </Field>
-          <Field icon={<ArrowLeftRight className="w-3 h-3" />} label="DIR / INDIR">
-            <OptionSelect value={common.dir_indir} onChange={v => patch('dir_indir', v)} options={[{ value: 'DIR', label: 'DIR' }, { value: 'INDIR', label: 'INDIR' }]} placeholder="DIR / INDIR" />
-          </Field>
-          <Field icon={<Handshake className="w-3 h-3" />} label="Sponsorship">
-            <Input className="h-8 text-xs" value={common.sponsor || ''} onChange={e => patch('sponsor', e.target.value)} placeholder="Sponsor" />
+          <Field icon={<BedDouble className="w-3 h-3" />} label="Room Type">
+            <OptionField value={common.como_room_type} onChange={v => patch('como_room_type', v)} options={options.roomTypes} placeholder="Room Type" />
           </Field>
           <Field icon={<Globe2 className="w-3 h-3" />} label="Nationality">
-            <OptionSelect value={common.nationality} onChange={v => patch('nationality', v)} options={options.nationalities} placeholder="Nationality" />
+            <OptionField value={common.nationality} onChange={v => patch('nationality', v)} options={options.nationalities} placeholder="Nationality" />
           </Field>
-          <Field icon={<Users className="w-3 h-3" />} label="Personnel Status">
-            <OptionSelect
-              value={common.personnel_status}
-              onChange={v => patch('personnel_status', v)}
-              options={PERSONNEL_STATUSES.map(s => ({ value: s, label: s }))}
-              placeholder="Onboarding"
-            />
+          <Field icon={<Handshake className="w-3 h-3" />} label="Sponsor">
+            <Input className="h-8 text-xs" value={common.sponsor || ''} onChange={e => patch('sponsor', e.target.value)} placeholder="Sponsor" />
           </Field>
         </div>
       </CardContent>

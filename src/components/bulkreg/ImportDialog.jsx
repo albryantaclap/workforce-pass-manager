@@ -112,7 +112,7 @@ export default function ImportDialog({ open, onOpenChange, refs, onImported }) {
               <ul className="text-[11px] text-muted-foreground list-disc pl-4 space-y-0.5">
                 <li>Personnel Data — one row per person</li>
                 <li>Field Instructions — required fields, formats and examples</li>
-                <li>Reference Lists — companies, departments, locations, designations, managers</li>
+                <li>Reference Lists — companies, departments, locations, room types, designations, statuses</li>
                 <li>QID, PID, passport, staff and mobile columns are formatted as text so leading zeros survive</li>
               </ul>
               <Button size="sm" variant="outline" onClick={() => downloadRegistrationTemplate(refs)}>
@@ -205,7 +205,7 @@ export default function ImportDialog({ open, onOpenChange, refs, onImported }) {
                     <th className="text-left px-2 py-1.5 font-semibold">Company</th>
                     <th className="text-left px-2 py-1.5 font-semibold">Designation</th>
                     <th className="text-left px-2 py-1.5 font-semibold">Location</th>
-                    <th className="text-left px-2 py-1.5 font-semibold">Status</th>
+                    <th className="text-left px-2 py-1.5 font-semibold">Company Type</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -216,7 +216,7 @@ export default function ImportDialog({ open, onOpenChange, refs, onImported }) {
                       <td className="px-2 py-1.5">{row.company}</td>
                       <td className="px-2 py-1.5">{row.position_application}</td>
                       <td className="px-2 py-1.5">{row.current_location}</td>
-                      <td className="px-2 py-1.5">{row.personnel_status || 'Onboarding'}</td>
+                      <td className="px-2 py-1.5">{row.company_type}</td>
                     </tr>
                   ))}
                 </tbody>

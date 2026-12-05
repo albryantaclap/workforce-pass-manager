@@ -18,9 +18,57 @@
           "type": "string",
           "description": "Full name"
         },
-        "staff_no": {
+        "position_application": {
           "type": "string",
-          "description": "Employee / staff number"
+          "description": "Position as per application"
+        },
+        "designation_org_chart": {
+          "type": "string",
+          "description": "Designation as per organizational chart"
+        },
+        "department": {
+          "type": "string",
+          "description": "Department"
+        },
+        "company": {
+          "type": "string",
+          "description": "Company"
+        },
+        "company_type": {
+          "type": "string",
+          "description": "Company type: Main, Sub-contractor or GSO Supervision"
+        },
+        "nationality": {
+          "type": "string",
+          "description": "Nationality"
+        },
+        "religion": {
+          "type": "string",
+          "description": "Religion"
+        },
+        "current_location": {
+          "type": "string",
+          "description": "Branch / location"
+        },
+        "como_room_type": {
+          "type": "string",
+          "description": "COMO Camp room type"
+        },
+        "camp_check_in_at": {
+          "type": "string",
+          "description": "Camp check-in date and time (ISO)"
+        },
+        "camp_check_out_at": {
+          "type": "string",
+          "description": "Camp check-out date and time (ISO)"
+        },
+        "contact_details": {
+          "type": "string",
+          "description": "Contact number / contact details"
+        },
+        "sponsor": {
+          "type": "string",
+          "description": "Sponsorship"
         },
         "qid_no": {
           "type": "string",
@@ -38,25 +86,109 @@
           "type": "string",
           "description": "Passport expiry (YYYY-MM-DD)"
         },
-        "nationality": {
+        "visa_date_applied": {
           "type": "string",
-          "description": "Nationality"
+          "description": "Visa applied date (YYYY-MM-DD)"
         },
-        "contact_details": {
+        "visa_date_received": {
           "type": "string",
-          "description": "Mobile number / contact details"
+          "description": "Visa received date (YYYY-MM-DD)"
         },
-        "company": {
+        "visa_expiry": {
           "type": "string",
-          "description": "Company"
+          "description": "Visa expiry date (YYYY-MM-DD)"
         },
-        "department": {
+        "ftw_medical_date": {
           "type": "string",
-          "description": "Department"
+          "description": "FTW medical date (YYYY-MM-DD)"
         },
-        "position_application": {
+        "ftw_received_date": {
           "type": "string",
-          "description": "Designation / position"
+          "description": "FTW received from Al-Safa date (YYYY-MM-DD)"
+        },
+        "ftw_approval_request_date": {
+          "type": "string",
+          "description": "TR FTW approval request date (YYYY-MM-DD)"
+        },
+        "ftw_count_days": {
+          "type": "string",
+          "description": "FTW count days"
+        },
+        "ftw_approved_date": {
+          "type": "string",
+          "description": "TR FTW approved date (YYYY-MM-DD)"
+        },
+        "ftw_result": {
+          "type": "string",
+          "description": "FTW / medical result"
+        },
+        "ftw_doctor": {
+          "type": "string",
+          "description": "Doctor name"
+        },
+        "ftw_reassess_date": {
+          "type": "string",
+          "description": "Re-assess date (YYYY-MM-DD)"
+        },
+        "ftw_remarks": {
+          "type": "string",
+          "description": "Medical remarks"
+        },
+        "gate_pass_issue_date": {
+          "type": "string",
+          "description": "Gate pass submitted date (YYYY-MM-DD)"
+        },
+        "gate_pass_received_date": {
+          "type": "string",
+          "description": "Gate pass received date (YYYY-MM-DD)"
+        },
+        "gate_pass_expiry": {
+          "type": "string",
+          "description": "Gate pass expiry date (YYYY-MM-DD)"
+        },
+        "staff_no": {
+          "type": "string",
+          "description": "Staff / RLIC number"
+        },
+        "rlic_status": {
+          "type": "string",
+          "description": "RLIC pass status"
+        },
+        "pid": {
+          "type": "string",
+          "description": "Project ID number"
+        },
+        "pid_issue_date": {
+          "type": "string",
+          "description": "Project ID issue date (YYYY-MM-DD)"
+        },
+        "pid_expiry": {
+          "type": "string",
+          "description": "Project ID expiry date (YYYY-MM-DD)"
+        },
+        "pid_projected_date": {
+          "type": "string",
+          "description": "Projected PID date (YYYY-MM-DD)"
+        },
+        "pid_status": {
+          "type": "string",
+          "description": "Project ID status"
+        },
+        "training_date_scheduled": {
+          "type": "string",
+          "description": "Training date scheduled (YYYY-MM-DD)"
+        },
+        "training_date_start": {
+          "type": "string",
+          "description": "Training date started (YYYY-MM-DD)"
+        },
+        "training_date_end": {
+          "type": "string",
+          "description": "Training date end (YYYY-MM-DD)"
+        },
+        "training_status": {
+          "type": "string",
+          "description": "Training status"
         },
         "assigned_manager_id": {
           "type": "string",
@@ -66,21 +198,9 @@
           "type": "string",
           "description": "Assigned manager name"
         },
-        "current_location": {
-          "type": "string",
-          "description": "Branch / location"
-        },
         "dir_indir": {
           "type": "string",
           "description": "DIR or INDIR"
-        },
-        "sponsor": {
-          "type": "string",
-          "description": "Sponsorship"
-        },
-        "pid": {
-          "type": "string",
-          "description": "Project ID number"
         },
         "personnel_status": {
           "type": "string",

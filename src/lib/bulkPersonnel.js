@@ -16,29 +16,71 @@ export const REQUIRED_FIELDS = ['name', 'company'];
  * `frozen` columns stay pinned on the left while scrolling.
  */
 export const BULK_FIELDS = [
-  { key: 'name', label: 'Full Name', type: 'text', width: 210, required: true, frozen: true },
-  { key: 'staff_no', label: 'Staff No.', type: 'text', width: 120 },
-  { key: 'qid_no', label: 'QID No.', type: 'text', width: 140 },
-  { key: 'qid_expiry', label: 'QID Expiry', type: 'date', width: 130 },
-  { key: 'pp_no', label: 'Passport No.', type: 'text', width: 140 },
-  { key: 'pp_expiry', label: 'Passport Expiry', type: 'date', width: 135 },
-  { key: 'nationality', label: 'Nationality', type: 'lookup', lookup: 'nationality', width: 140 },
-  { key: 'contact_details', label: 'Mobile No.', type: 'text', width: 140 },
+  { key: 'name', label: 'Name', type: 'text', width: 210, required: true, frozen: true },
+  { key: 'position_application', label: 'Position (Application)', type: 'lookup', lookup: 'position', width: 190 },
+  { key: 'designation_org_chart', label: 'Designation (Org Chart)', type: 'lookup', lookup: 'position', width: 190 },
+  { key: 'department', label: 'Department', type: 'lookup', lookup: 'department', width: 150 },
   { key: 'company', label: 'Company', type: 'lookup', lookup: 'company', width: 175, required: true },
-  { key: 'department', label: 'Department', type: 'lookup', lookup: 'department', width: 140 },
-  { key: 'position_application', label: 'Designation', type: 'lookup', lookup: 'position', width: 180 },
-  { key: 'assigned_manager_name', label: 'Manager', type: 'lookup', lookup: 'manager', width: 180 },
-  { key: 'current_location', label: 'Location', type: 'lookup', lookup: 'location', width: 145 },
-  { key: 'dir_indir', label: 'DIR / INDIR', type: 'enum', options: [{ value: 'DIR', label: 'DIR' }, { value: 'INDIR', label: 'INDIR' }], width: 115 },
-  { key: 'sponsor', label: 'Sponsorship', type: 'text', width: 145 },
-  { key: 'pid', label: 'PID No.', type: 'text', width: 130 },
-  { key: 'personnel_status', label: 'Personnel Status', type: 'enum', options: PERSONNEL_STATUSES.map(s => ({ value: s, label: s })), width: 150 },
+  { key: 'company_type', label: 'Company Type', type: 'lookup', lookup: 'company_type', width: 150 },
+  { key: 'nationality', label: 'Nationality', type: 'lookup', lookup: 'nationality', width: 145 },
+  { key: 'religion', label: 'Religion', type: 'text', width: 120 },
+  { key: 'current_location', label: 'Location', type: 'lookup', lookup: 'location', width: 150 },
+  { key: 'como_room_type', label: 'Room Type', type: 'lookup', lookup: 'room_type', width: 130 },
+  { key: 'camp_check_in_at', label: 'Camp Check-in', type: 'datetime', width: 165 },
+  { key: 'camp_check_out_at', label: 'Camp Check-out', type: 'datetime', width: 165 },
+  { key: 'contact_details', label: 'Contact', type: 'text', width: 140 },
+  { key: 'sponsor', label: 'Sponsor', type: 'text', width: 150 },
+  { key: 'qid_no', label: 'QID No', type: 'text', width: 140 },
+  { key: 'qid_expiry', label: 'QID Expiry', type: 'date', width: 130 },
+  { key: 'pp_no', label: 'Passport No', type: 'text', width: 140 },
+  { key: 'pp_expiry', label: 'PP Expiry', type: 'date', width: 130 },
+  { key: 'visa_date_applied', label: 'Visa Applied', type: 'date', width: 130 },
+  { key: 'visa_date_received', label: 'Visa Received', type: 'date', width: 135 },
+  { key: 'visa_expiry', label: 'Visa Expiry', type: 'date', width: 130 },
+  { key: 'ftw_medical_date', label: 'Medical Date', type: 'date', width: 135 },
+  { key: 'ftw_received_date', label: 'FTW Received', type: 'date', width: 135 },
+  { key: 'ftw_approval_request_date', label: 'FTW Approval Req', type: 'date', width: 155 },
+  { key: 'ftw_count_days', label: 'FTW Count Days', type: 'number', width: 125 },
+  { key: 'ftw_approved_date', label: 'FTW Approved', type: 'date', width: 140 },
+  { key: 'ftw_result', label: 'Medical Result', type: 'lookup', lookup: 'ftw_result', width: 165 },
+  { key: 'ftw_doctor', label: 'Doctor', type: 'text', width: 150 },
+  { key: 'ftw_reassess_date', label: 'Re-Assess Date', type: 'date', width: 140 },
+  { key: 'ftw_remarks', label: 'Medical Remarks', type: 'text', width: 200 },
+  { key: 'gate_pass_issue_date', label: 'Gate Pass Submitted', type: 'date', width: 155 },
+  { key: 'gate_pass_received_date', label: 'Gate Pass Received', type: 'date', width: 155 },
+  { key: 'gate_pass_expiry', label: 'Gate Pass Expiry', type: 'date', width: 145 },
+  { key: 'staff_no', label: 'Staff No / RLIC', type: 'text', width: 150 },
+  { key: 'rlic_status', label: 'RLIC Status', type: 'lookup', lookup: 'rlic_status', width: 165 },
+  { key: 'pid', label: 'PID No', type: 'text', width: 130 },
+  { key: 'pid_issue_date', label: 'PID Issue', type: 'date', width: 130 },
+  { key: 'pid_expiry', label: 'PID Expiry', type: 'date', width: 130 },
+  { key: 'pid_projected_date', label: 'PID Projected', type: 'date', width: 140 },
+  { key: 'pid_status', label: 'PID Status', type: 'lookup', lookup: 'pid_status', width: 160 },
+  { key: 'training_date_scheduled', label: 'Training Date Scheduled', type: 'date', width: 175 },
+  { key: 'training_date_start', label: 'Training Date Started', type: 'date', width: 170 },
+  { key: 'training_date_end', label: 'Training Date End', type: 'date', width: 160 },
+  { key: 'training_status', label: 'Training Status', type: 'lookup', lookup: 'training_status', width: 155 },
   { key: 'remarks', label: 'Remarks', type: 'text', width: 220 },
 ];
 
 export const FIELD_BY_KEY = BULK_FIELDS.reduce((acc, f) => { acc[f.key] = f; return acc; }, {});
 
-export const emptyBulkRow = () => BULK_FIELDS.reduce((acc, f) => { acc[f.key] = ''; return acc; }, { assigned_manager_id: '' });
+/** Plain date columns (YYYY-MM-DD). */
+export const DATE_FIELDS = BULK_FIELDS.filter(f => f.type === 'date').map(f => f.key);
+
+/** Camp check-in / check-out are stored as date-time values. */
+export const DATETIME_FIELDS = BULK_FIELDS.filter(f => f.type === 'datetime').map(f => f.key);
+
+/** Employee enum fields — a value outside the list cannot be saved. */
+export const ENUM_VALUES = {
+  company_type: ['Main', 'Sub-contractor', 'GSO Supervision'],
+  rlic_status: ['VALID RLIC PASS', 'EXPIRED RLIC PASS', 'SOON TO EXPIRE', 'NO RLIC PASS'],
+  pid_status: ['VALID PID PASS', 'EXPIRED PID PASS', 'SOON TO EXPIRE', 'NO PID PASS'],
+  ftw_result: ['ACCEPTED', 'REJECTED', 'WAITING TR APPROVAL', 'RE-ASSESS'],
+  training_status: ['DONE', 'PENDING', 'NOT REQUIRED', 'SCHEDULED', 'ON-GOING', 'TO BE SCHEDULED', 'ABSENT'],
+};
+
+export const emptyBulkRow = () => BULK_FIELDS.reduce((acc, f) => { acc[f.key] = ''; return acc; }, {});
 
 /** Identifiers that make a personnel record unique, with the label shown to users. */
 export const IDENTIFIER_LABELS = {
@@ -85,6 +127,32 @@ export function normalizeDateValue(value) {
   return raw;
 }
 
+/** Normalize a camp check-in / check-out value to a full ISO date-time. */
+export function normalizeDateTimeValue(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${isoFromDate(value)}T${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`;
+  }
+  const raw = String(value).trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(raw)) return raw.slice(0, 19);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return `${raw}:00`;
+
+  // DD/MM/YYYY HH:mm and YYYY-MM-DD HH:mm
+  let m = raw.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})[\sT]+(\d{1,2}):(\d{2})/);
+  if (m) {
+    let year = Number(m[3]);
+    if (year < 100) year += year > 60 ? 1900 : 2000;
+    return `${year}-${pad(m[2])}-${pad(m[1])}T${pad(m[4])}:${pad(m[5])}:00`;
+  }
+  m = raw.match(/^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})[\sT]+(\d{1,2}):(\d{2})/);
+  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${pad(m[5])}:00`;
+
+  const date = normalizeDateValue(raw);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return `${date}T00:00:00`;
+  return raw;
+}
+
 const clean = (v) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim());
 
 export function normalizeDirIndir(value) {
@@ -108,7 +176,9 @@ export function normalizePersonnelStatus(value) {
 export function normalizeBulkRow(row) {
   const out = { ...emptyBulkRow(), ...row };
   BULK_FIELDS.forEach((f) => {
-    out[f.key] = f.type === 'date' ? normalizeDateValue(out[f.key]) : clean(out[f.key]);
+    if (f.type === 'date') out[f.key] = normalizeDateValue(out[f.key]);
+    else if (f.type === 'datetime') out[f.key] = normalizeDateTimeValue(out[f.key]);
+    else out[f.key] = clean(out[f.key]);
   });
   out.dir_indir = normalizeDirIndir(out.dir_indir);
   out.personnel_status = normalizePersonnelStatus(out.personnel_status);
@@ -117,6 +187,7 @@ export function normalizeBulkRow(row) {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 const has = (list, value) => !value || !list?.length || list.some(o => (o.value ?? o).toString().toUpperCase() === String(value).toUpperCase());
 
 /**
@@ -128,7 +199,7 @@ export function validateBulkRow(input, refs = {}) {
   const errors = [];
   const warnings = [];
 
-  if (!row.name) errors.push({ field: 'name', message: 'Full Name is required' });
+  if (!row.name) errors.push({ field: 'name', message: 'Name is required' });
   if (!row.company) errors.push({ field: 'company', message: 'Company is required' });
 
   if (row.personnel_status && !PERSONNEL_STATUSES.includes(row.personnel_status)) {
@@ -137,22 +208,38 @@ export function validateBulkRow(input, refs = {}) {
   if (row.dir_indir && !['DIR', 'INDIR'].includes(row.dir_indir)) {
     errors.push({ field: 'dir_indir', message: 'Use DIR or INDIR' });
   }
-  ['qid_expiry', 'pp_expiry'].forEach((field) => {
+
+  DATE_FIELDS.forEach((field) => {
     if (row[field] && !DATE_RE.test(row[field])) {
       errors.push({ field, message: 'Date is not valid (use DD/MM/YYYY)' });
     }
   });
+  DATETIME_FIELDS.forEach((field) => {
+    if (row[field] && !DATETIME_RE.test(row[field])) {
+      errors.push({ field, message: 'Date and time is not valid (use DD/MM/YYYY HH:mm)' });
+    }
+  });
+
+  Object.entries(ENUM_VALUES).forEach(([field, values]) => {
+    if (row[field] && !values.includes(row[field])) {
+      errors.push({ field, message: `Use one of: ${values.join(', ')}` });
+    }
+  });
+
+  if (row.ftw_count_days && !/^\d+(\.\d+)?$/.test(row.ftw_count_days)) {
+    errors.push({ field: 'ftw_count_days', message: 'FTW Count Days must be a number' });
+  }
 
   if (row.qid_no && !/^\d{11}$/.test(row.qid_no)) warnings.push({ field: 'qid_no', message: 'QID is normally 11 digits' });
   if (row.pp_no && row.pp_no.length < 5) warnings.push({ field: 'pp_no', message: 'Passport number looks too short' });
   if (row.contact_details && !/^[+\d][\d\s\-()]{5,}$/.test(row.contact_details)) {
-    warnings.push({ field: 'contact_details', message: 'Mobile number looks unusual' });
+    warnings.push({ field: 'contact_details', message: 'Contact number looks unusual' });
   }
   if (row.company && !has(refs.companies, row.company)) warnings.push({ field: 'company', message: 'Company is not in the reference list' });
   if (row.department && !has(refs.departments, row.department)) warnings.push({ field: 'department', message: 'Department is not in the reference list' });
   if (row.current_location && !has(refs.locations, row.current_location)) warnings.push({ field: 'current_location', message: 'Location is not in the reference list' });
-  if (row.position_application && !has(refs.positions, row.position_application)) warnings.push({ field: 'position_application', message: 'Designation is not in the reference list' });
-  if (row.assigned_manager_name && !has(refs.managers, row.assigned_manager_name)) warnings.push({ field: 'assigned_manager_name', message: 'Manager is not in the Master List' });
+  if (row.position_application && !has(refs.positions, row.position_application)) warnings.push({ field: 'position_application', message: 'Position is not in the reference list' });
+  if (row.designation_org_chart && !has(refs.positions, row.designation_org_chart)) warnings.push({ field: 'designation_org_chart', message: 'Designation is not in the reference list' });
 
   return { row, errors, warnings };
 }
@@ -162,9 +249,17 @@ export function buildEmployeePayload(input) {
   const row = normalizeBulkRow(input);
   const status = PERSONNEL_STATUSES.includes(row.personnel_status) ? row.personnel_status : 'Onboarding';
   const payload = { name: row.name, company: row.company, personnel_status: status, is_active: status !== 'Inactive' };
-  ['staff_no', 'qid_no', 'qid_expiry', 'pp_no', 'pp_expiry', 'nationality', 'contact_details', 'department',
-    'position_application', 'assigned_manager_id', 'assigned_manager_name', 'current_location', 'dir_indir',
-    'sponsor', 'pid', 'remarks'].forEach((k) => { if (row[k]) payload[k] = row[k]; });
+  BULK_FIELDS.forEach((f) => {
+    if (f.key === 'name' || f.key === 'company') return;
+    const value = row[f.key];
+    if (value === '' || value === undefined || value === null) return;
+    if (f.key === 'ftw_count_days') {
+      const days = Number(value);
+      if (Number.isFinite(days)) payload[f.key] = days;
+      return;
+    }
+    payload[f.key] = value;
+  });
   return payload;
 }
 
@@ -172,22 +267,49 @@ export function buildEmployeePayload(input) {
 
 export const COLUMN_ALIASES = {
   name: ['name', 'full name', 'fullname', 'employee name', 'personnel name', 'staff name', 'name of employee', 'employee', 'worker name'],
-  staff_no: ['staff no', 'staff number', 'staff id', 'employee no', 'employee number', 'emp no', 'employee id', 'company id no', 'badge no'],
+  position_application: ['position', 'position application', 'job title', 'position applied', 'designation', 'title', 'trade position'],
+  designation_org_chart: ['designation org chart', 'org chart designation', 'org designation', 'organization designation', 'designation org'],
+  department: ['department', 'dept', 'discipline', 'trade'],
+  company: ['company', 'subcontractor', 'sub contractor', 'contractor', 'employer', 'company name'],
+  company_type: ['company type', 'contractor type', 'company category'],
+  nationality: ['nationality', 'country', 'national', 'citizenship'],
+  religion: ['religion', 'faith'],
+  current_location: ['location', 'branch', 'site', 'work location', 'current location'],
+  como_room_type: ['room type', 'room', 'camp room', 'accommodation type', 'como room type'],
+  camp_check_in_at: ['camp check in', 'camp check-in', 'camp in', 'camp checkin'],
+  camp_check_out_at: ['camp check out', 'camp check-out', 'camp out', 'camp checkout'],
+  contact_details: ['contact', 'contact no', 'contact number', 'contact details', 'mobile', 'mobile no', 'mobile number', 'mobile no.', 'phone', 'phone no'],
+  sponsor: ['sponsor', 'sponsorship', 'sponsored by'],
   qid_no: ['qid', 'qid no', 'qid number', 'qatar id', 'qatar id no', 'qatar id number', 'qid no.'],
   qid_expiry: ['qid expiry', 'qid expiry date', 'qid exp', 'qatar id expiry', 'qid valid till'],
   pp_no: ['passport', 'passport no', 'passport number', 'pp no', 'pp no.', 'passport no.'],
-  pp_expiry: ['passport expiry', 'passport expiry date', 'pp expiry', 'passport valid till'],
-  nationality: ['nationality', 'country', 'national', 'citizenship'],
-  contact_details: ['mobile', 'mobile no', 'mobile number', 'mobile no.', 'contact', 'contact no', 'contact number', 'phone', 'phone no', 'contact details'],
-  company: ['company', 'subcontractor', 'sub contractor', 'contractor', 'employer', 'company name'],
-  department: ['department', 'dept', 'discipline', 'trade'],
-  position_application: ['position', 'designation', 'job title', 'position application', 'title', 'trade position'],
-  assigned_manager_name: ['manager', 'supervisor', 'reporting manager', 'line manager'],
-  current_location: ['location', 'branch', 'site', 'work location', 'current location'],
-  dir_indir: ['dir indir', 'dir/indir', 'direct indirect', 'direct/indirect', 'dir', 'category'],
-  sponsor: ['sponsor', 'sponsorship', 'sponsored by'],
+  pp_expiry: ['passport expiry', 'passport expiry date', 'pp expiry', 'pp expiry date', 'passport valid till'],
+  visa_date_applied: ['visa applied', 'visa application date', 'visa date applied', 'visa apply date'],
+  visa_date_received: ['visa received', 'visa received date', 'visa date received'],
+  visa_expiry: ['visa expiry', 'visa expiry date', 'visa valid till'],
+  ftw_medical_date: ['medical date', 'ftw medical date', 'medical test date'],
+  ftw_received_date: ['ftw received', 'ftw received date', 'medical received', 'ftw result received'],
+  ftw_approval_request_date: ['ftw approval req', 'ftw approval request', 'ftw approval request date', 'tr ftw approval request'],
+  ftw_count_days: ['ftw count days', 'ftw days', 'medical count days', 'count days'],
+  ftw_approved_date: ['ftw approved', 'ftw approved date', 'ftw approval date', 'tr ftw date approved'],
+  ftw_result: ['medical result', 'ftw result', 'medical status', 'ftw status'],
+  ftw_doctor: ['doctor', 'doctor name', 'medical doctor'],
+  ftw_reassess_date: ['re assess date', 'reassess date', 're assessment date', 're-assess date'],
+  ftw_remarks: ['medical remarks', 'medical remark', 'medical notes'],
+  gate_pass_issue_date: ['gate pass submitted', 'gate pass issue', 'gate pass issue date', 'gate pass applied'],
+  gate_pass_received_date: ['gate pass received', 'gate pass received date', 'gate pass collection'],
+  gate_pass_expiry: ['gate pass expiry', 'gate pass expiry date', 'gate pass valid till'],
+  staff_no: ['staff no', 'staff number', 'staff no rlic', 'rlic', 'rlic no', 'rlic number', 'staff id', 'employee no', 'employee number', 'emp no', 'employee id', 'company id no', 'badge no'],
+  rlic_status: ['rlic status', 'rlic pass status'],
   pid: ['pid', 'pid no', 'pid number', 'project id', 'project id no', 'project id number'],
-  personnel_status: ['status', 'personnel status', 'employment status', 'project status'],
+  pid_issue_date: ['pid issue', 'pid issue date', 'pid issued'],
+  pid_expiry: ['pid expiry', 'pid expiry date', 'pid valid till'],
+  pid_projected_date: ['pid projected', 'pid projected date', 'projected pid date', 'pid projection'],
+  pid_status: ['pid status', 'project id status'],
+  training_date_scheduled: ['training date scheduled', 'training scheduled', 'training schedule date'],
+  training_date_start: ['training date start', 'training start', 'training started', 'training date started'],
+  training_date_end: ['training date end', 'training end', 'training ended', 'training date ended'],
+  training_status: ['training status'],
   remarks: ['remarks', 'remark', 'notes', 'note', 'comment', 'comments'],
 };
 
@@ -343,36 +465,108 @@ export async function downloadRegistrationTemplate(refs = {}) {
     { header: 'Notes', key: 'notes', width: 60 },
   ];
   const EXAMPLES = {
-    name: 'MOHAMMED ALI KHAN', staff_no: '002451', qid_no: '28912345678',
-    qid_expiry: '04/05/2027', pp_no: 'P1234567', pp_expiry: '12/11/2028',
-    nationality: 'INDIAN', contact_details: '33123456', company: 'GSO QATAR',
-    department: 'MECHANICAL', position_application: 'MECHANICAL FITTER',
-    assigned_manager_name: 'SITE SUPERVISOR NAME', current_location: 'COMO CAMP',
-    dir_indir: 'INDIR', sponsor: 'GSO QATAR', pid: 'PID-00231',
-    personnel_status: 'Onboarding', remarks: 'Joined from manpower list',
+    name: 'MOHAMMED ALI KHAN',
+    position_application: 'MECHANICAL FITTER',
+    designation_org_chart: 'MECHANICAL FITTER',
+    department: 'MECHANICAL',
+    company: 'GSO QATAR',
+    company_type: 'Sub-contractor',
+    nationality: 'INDIAN',
+    religion: 'ISLAM',
+    current_location: 'COMO CAMP',
+    como_room_type: 'SINGLE',
+    camp_check_in_at: '05/12/2026 08:00',
+    camp_check_out_at: '05/12/2026 18:00',
+    contact_details: '33123456',
+    sponsor: 'GSO QATAR',
+    qid_no: '28912345678',
+    qid_expiry: '04/05/2027',
+    pp_no: 'P1234567',
+    pp_expiry: '12/11/2028',
+    visa_date_applied: '01/01/2026',
+    visa_date_received: '15/01/2026',
+    visa_expiry: '14/01/2027',
+    ftw_medical_date: '20/01/2026',
+    ftw_received_date: '25/01/2026',
+    ftw_approval_request_date: '26/01/2026',
+    ftw_count_days: '2',
+    ftw_approved_date: '28/01/2026',
+    ftw_result: 'ACCEPTED',
+    ftw_doctor: 'DR. AHMED',
+    ftw_reassess_date: '10/02/2026',
+    ftw_remarks: 'Fit to work',
+    gate_pass_issue_date: '01/02/2026',
+    gate_pass_received_date: '03/02/2026',
+    gate_pass_expiry: '31/12/2026',
+    staff_no: '002451',
+    rlic_status: 'VALID RLIC PASS',
+    pid: 'PID-00231',
+    pid_issue_date: '05/02/2026',
+    pid_expiry: '31/12/2026',
+    pid_projected_date: '01/06/2026',
+    pid_status: 'VALID PID PASS',
+    training_date_scheduled: '10/02/2026',
+    training_date_start: '10/02/2026',
+    training_date_end: '12/02/2026',
+    training_status: 'DONE',
+    remarks: 'Joined from manpower list',
   };
   const NOTES = {
-    name: 'As written on the QID / passport.',
-    staff_no: 'Text column — leading zeros are kept.',
+    name: 'As written on the QID / passport. Required.',
+    position_application: 'Must match a position from the Reference Lists sheet.',
+    designation_org_chart: 'Designation used on the organizational chart.',
+    department: 'Must match a value from the Reference Lists sheet.',
+    company: 'Must match a value from the Reference Lists sheet. Required.',
+    company_type: 'Main, Sub-contractor or GSO Supervision.',
+    nationality: 'Must match a value from the Reference Lists sheet.',
+    religion: 'Optional free text.',
+    current_location: 'Must match a value from the Reference Lists sheet.',
+    como_room_type: 'Only used when the location is COMO CAMP.',
+    camp_check_in_at: 'Date and time as DD/MM/YYYY HH:mm.',
+    camp_check_out_at: 'Date and time as DD/MM/YYYY HH:mm.',
+    contact_details: 'Contact number, text column.',
+    sponsor: 'Sponsoring company or party.',
     qid_no: '11 digits. Text column — never let Excel shorten it.',
     qid_expiry: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
     pp_no: 'Text column — leading zeros are kept.',
     pp_expiry: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
-    contact_details: 'Mobile number, text column.',
-    company: 'Must match a value from the Reference Lists sheet.',
-    department: 'Must match a value from the Reference Lists sheet.',
-    position_application: 'Must match a designation from the Reference Lists sheet.',
-    assigned_manager_name: 'Must match a manager in the Master List.',
-    current_location: 'Must match a value from the Reference Lists sheet.',
-    dir_indir: 'DIR or INDIR.',
-    personnel_status: 'Active on Site, Onboarding or Inactive. Blank = Onboarding.',
+    visa_date_applied: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    visa_date_received: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    visa_expiry: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    ftw_medical_date: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    ftw_received_date: 'Date the FTW result was received from Al-Safa.',
+    ftw_approval_request_date: 'Date the TR FTW approval was requested.',
+    ftw_count_days: 'Whole number of days.',
+    ftw_approved_date: 'Date the TR FTW was approved.',
+    ftw_result: 'ACCEPTED, REJECTED, WAITING TR APPROVAL or RE-ASSESS.',
+    ftw_doctor: 'Doctor name.',
+    ftw_reassess_date: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    ftw_remarks: 'Optional medical remarks.',
+    gate_pass_issue_date: 'Date the gate pass was submitted.',
+    gate_pass_received_date: 'Date the gate pass was received.',
+    gate_pass_expiry: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    staff_no: 'Staff / RLIC number. Text column — leading zeros are kept.',
+    rlic_status: 'VALID RLIC PASS, EXPIRED RLIC PASS, SOON TO EXPIRE or NO RLIC PASS.',
+    pid: 'Project ID number. Text column.',
+    pid_issue_date: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    pid_expiry: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    pid_projected_date: 'Projected PID date.',
+    pid_status: 'VALID PID PASS, EXPIRED PID PASS, SOON TO EXPIRE or NO PID PASS.',
+    training_date_scheduled: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    training_date_start: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    training_date_end: 'Date as DD/MM/YYYY or YYYY-MM-DD.',
+    training_status: 'DONE, PENDING, NOT REQUIRED, SCHEDULED, ON-GOING, TO BE SCHEDULED or ABSENT.',
     remarks: 'Optional free text.',
   };
   BULK_FIELDS.forEach((f) => {
     instructions.addRow({
       field: f.label,
       required: f.required ? 'Yes' : 'No',
-      format: f.type === 'date' ? 'Date (DD/MM/YYYY)' : f.type === 'enum' ? f.options.map(o => o.value).join(' / ') : 'Text',
+      format: f.type === 'date' ? 'Date (DD/MM/YYYY)'
+        : f.type === 'datetime' ? 'Date & time (DD/MM/YYYY HH:mm)'
+          : f.type === 'number' ? 'Number'
+            : f.type === 'lookup' ? 'Pick from the Reference Lists sheet'
+              : 'Text',
       example: EXAMPLES[f.key] || '',
       notes: NOTES[f.key] || '',
     });
@@ -394,9 +588,11 @@ export async function downloadRegistrationTemplate(refs = {}) {
 
   const lists = workbook.addWorksheet('Reference Lists');
   const columns = [
-    ['Company', refs.companies], ['Department', refs.departments], ['Location', refs.locations],
-    ['Nationality', refs.nationalities], ['Designation / Position', refs.positions],
-    ['Manager', refs.managers], ['Personnel Status', PERSONNEL_STATUSES], ['DIR / INDIR', ['DIR', 'INDIR']],
+    ['Company', refs.companies], ['Company Type', refs.companyTypes], ['Department', refs.departments],
+    ['Location', refs.locations], ['Room Type', refs.roomTypes], ['Nationality', refs.nationalities],
+    ['Position / Designation', refs.positions], ['RLIC Status', refs.rlicStatuses],
+    ['PID Status', refs.pidStatuses], ['Medical Result', refs.medicalResults],
+    ['Training Status', refs.trainingStatuses],
   ];
   columns.forEach(([title, values], index) => {
     const col = lists.getColumn(index + 1);
