@@ -1,0 +1,160 @@
+{
+  "name": "BulkRegistrationBatch",
+  "type": "object",
+  "properties": {
+    "batch_ref": {
+      "type": "string",
+      "description": "Human readable batch reference number, e.g. BR-20261205-4821"
+    },
+    "batch_name": {
+      "type": "string",
+      "description": "Draft / batch name given by the user"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Processing",
+        "Completed",
+        "Partially Completed",
+        "Failed"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "amber",
+        "red"
+      ],
+      "default": "Draft",
+      "description": "Draft = saved and still being edited, never shown in the Master List. Processing = registration in progress. Completed = every submitted record registered. Partially Completed = some registered, some failed/skipped. Failed = nothing registered."
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "Manual Bulk Entry",
+        "Excel / CSV Import"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "Manual Bulk Entry",
+      "description": "How the batch was entered"
+    },
+    "total_records": {
+      "type": "number",
+      "default": 0,
+      "description": "Records in the batch at the last save / registration"
+    },
+    "registered_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Personnel successfully registered from this batch"
+    },
+    "failed_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Records that failed registration"
+    },
+    "skipped_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Records deliberately skipped by the user"
+    },
+    "duplicate_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Records detected as duplicates of existing personnel"
+    },
+    "invalid_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Records that failed validation"
+    },
+    "warning_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Records registered with warnings"
+    },
+    "validation_status": {
+      "type": "string",
+      "enum": [
+        "Not Validated",
+        "Valid",
+        "Warnings",
+        "Errors"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "Not Validated",
+      "description": "Result of the last validation run on this batch"
+    },
+    "registered_by": {
+      "type": "string",
+      "description": "Email of the user who registered the batch"
+    },
+    "registered_by_name": {
+      "type": "string",
+      "description": "Display name of the user who registered the batch"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When registration finished"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Batch notes / remarks"
+    }
+  },
+  "required": [
+    "batch_ref",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

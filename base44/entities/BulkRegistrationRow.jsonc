@@ -1,0 +1,225 @@
+{
+  "name": "BulkRegistrationRow",
+  "type": "object",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "Linked BulkRegistrationBatch record ID"
+    },
+    "row_index": {
+      "type": "number",
+      "description": "Position of this row inside the registration grid"
+    },
+    "payload": {
+      "type": "object",
+      "description": "The personnel values entered for this row, using the exact Master List field names",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name"
+        },
+        "staff_no": {
+          "type": "string",
+          "description": "Employee / staff number"
+        },
+        "qid_no": {
+          "type": "string",
+          "description": "QID number"
+        },
+        "qid_expiry": {
+          "type": "string",
+          "description": "QID expiry (YYYY-MM-DD)"
+        },
+        "pp_no": {
+          "type": "string",
+          "description": "Passport number"
+        },
+        "pp_expiry": {
+          "type": "string",
+          "description": "Passport expiry (YYYY-MM-DD)"
+        },
+        "nationality": {
+          "type": "string",
+          "description": "Nationality"
+        },
+        "contact_details": {
+          "type": "string",
+          "description": "Mobile number / contact details"
+        },
+        "company": {
+          "type": "string",
+          "description": "Company"
+        },
+        "department": {
+          "type": "string",
+          "description": "Department"
+        },
+        "position_application": {
+          "type": "string",
+          "description": "Designation / position"
+        },
+        "assigned_manager_id": {
+          "type": "string",
+          "description": "Assigned manager Employee record ID when resolved from the manager list"
+        },
+        "assigned_manager_name": {
+          "type": "string",
+          "description": "Assigned manager name"
+        },
+        "current_location": {
+          "type": "string",
+          "description": "Branch / location"
+        },
+        "dir_indir": {
+          "type": "string",
+          "description": "DIR or INDIR"
+        },
+        "sponsor": {
+          "type": "string",
+          "description": "Sponsorship"
+        },
+        "pid": {
+          "type": "string",
+          "description": "Project ID number"
+        },
+        "personnel_status": {
+          "type": "string",
+          "description": "Personnel status"
+        },
+        "remarks": {
+          "type": "string",
+          "description": "Remarks"
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Valid",
+        "Warning",
+        "Error",
+        "Duplicate",
+        "Registered",
+        "Failed",
+        "Skipped"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red",
+        "amber",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "Pending",
+      "description": "Validation / registration state of this row"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Field key the message belongs to"
+          },
+          "message": {
+            "type": "string",
+            "description": "What is wrong"
+          }
+        }
+      },
+      "description": "Blocking validation errors"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Field key the message belongs to"
+          },
+          "message": {
+            "type": "string",
+            "description": "What to check"
+          }
+        }
+      },
+      "description": "Non-blocking warnings"
+    },
+    "duplicate_of": {
+      "type": "string",
+      "description": "Employee record ID this row duplicates (empty when not a duplicate)"
+    },
+    "duplicate_name": {
+      "type": "string",
+      "description": "Name of the existing personnel this row duplicates"
+    },
+    "duplicate_field": {
+      "type": "string",
+      "description": "Which identifier matched: QID, Staff No., PID or Passport No."
+    },
+    "registered_personnel_id": {
+      "type": "string",
+      "description": "Employee record ID created by this row"
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this row was registered"
+    },
+    "message": {
+      "type": "string",
+      "description": "Result message for this row"
+    }
+  },
+  "required": [
+    "batch_id",
+    "row_index"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
