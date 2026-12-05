@@ -4,6 +4,7 @@ import {
   resolveShift, isSplitEffective, validatePunchSequence, calculateAttendanceStatus,
 } from '../../shared/attendanceCalc.ts';
 import { stampAttendanceStartDates } from '../../shared/attendanceStart.ts';
+import { activateEmployee } from '../../shared/autoActivation.ts';
 
 // Backend authorization for attendance manual entry / edit.
 // Checks attendance.entries.edit permission before performing the operation.
@@ -173,6 +174,30 @@ Deno.serve(async (req) => {
     ]);
     const settings = settingRows[0] || null;
 
+    // Automatic "Active on Site": a manual or bulk manual clock-in follows exactly
+    // the same centralized rule as the scanner, and can be switched off in
+    // Attendance Settings → Automatic Personnel Status Update.
+    const activationEnabled = settings?.auto_activate_active_on_site !== false;
+    const activationIncludeManual = settings?.auto_activate_include_manual !== false;
+
+    const activateAfterManualEntry = async (items: any[]) => {
+      if (!activationEnabled || !activationIncludeManual) return;
+      for (const item of items) {
+        if (!item?.personnelId || !item?.date) continue;
+        try {
+          const emp = item.employee || await base44.asServiceRole.entities.Employee.get(item.personnelId);
+          if (!emp) continue;
+          await activateEmployee(base44, emp, {
+            firstAttendanceDate: item.date,
+            source: item.source || 'Manual Attendance',
+            method: 'Manual',
+            recordId: item.recordId || '',
+            updatedBy: email,
+          });
+        } catch { /* the attendance record is already saved — reconciliation retries */ }
+      }
+    };
+
     // ─────────────────────────────────────────────────────────────────────────
     // BULK MODE — one shared form applied to many employees
     // ─────────────────────────────────────────────────────────────────────────
@@ -301,6 +326,16 @@ Deno.serve(async (req) => {
               changed_fields: ['first_in_at', 'first_out_at', 'second_in_at', 'final_out_at', 'site_location', 'manual_reason'],
             });
           });
+          // Each accepted manual clock-in activates that person individually.
+          await activateAfterManualEntry(part
+            .filter((p: any) => p.payload.first_in_at)
+            .map((p: any, i: number) => ({
+              personnelId: p.personnelId,
+              employee: employeesById[p.personnelId],
+              date: p.payload.attendance_date,
+              recordId: recs[i]?.id || '',
+              source: 'Manual Attendance (Bulk)',
+            })));
           continue;
         }
 
@@ -332,6 +367,14 @@ Deno.serve(async (req) => {
         await stampAttendanceStartDates(base44, part.map((p: any) => ({
           personnelId: p.personnelId, date: p.payload.attendance_date,
         })));
+        await activateAfterManualEntry(part
+          .filter((p: any) => p.payload.first_in_at)
+          .map((p: any) => ({
+            personnelId: p.personnelId,
+            employee: employeesById[p.personnelId],
+            date: p.payload.attendance_date,
+            source: 'Manual Attendance (Bulk)',
+          })));
       }
 
       // ── Update (only the records the Admin explicitly chose to update) ──────
@@ -493,6 +536,14 @@ Deno.serve(async (req) => {
         });
       }
 
+      // A first clock-in added through Edit Attendance counts as a valid first punch.
+      if (payload.first_in_at && !record.first_in_at) {
+        await activateAfterManualEntry([{
+          personnelId, employee, date: payload.attendance_date,
+          recordId: record.id, source: 'Manual Attendance (Edit)',
+        }]);
+      }
+
       return Response.json({ action: 'updated', record: { ...record, ...payload } });
     }
 
@@ -512,6 +563,14 @@ Deno.serve(async (req) => {
 
     // Monitoring starts at this first clock-in (see shared/attendanceStart).
     await stampAttendanceStartDates(base44, [{ personnelId, date: payload.attendance_date }]);
+
+    // Same automatic status rule as the scanner — only with a real clock-in.
+    if (payload.first_in_at) {
+      await activateAfterManualEntry([{
+        personnelId, employee, date: payload.attendance_date,
+        recordId: newRec.id, source: 'Manual Attendance',
+      }]);
+    }
 
     return Response.json({ action: 'created', record: newRec });
   } catch (error) {

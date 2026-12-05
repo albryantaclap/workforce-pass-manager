@@ -8,6 +8,7 @@
 
 import { base44 } from '@/api/base44Client';
 import { stampAttendanceStartDate } from '@/lib/attendanceStart';
+import { syncActiveOnSite, isActivationCandidate } from '@/lib/autoActivation';
 import {
   calculateDurationFromRecord, calculateOvertime, calculateLate,
   calculateDailyStatus, hasShiftExpired, resolveShift, resolveShiftBounds,
@@ -288,7 +289,7 @@ export async function recordPunch({
   // Normal shifts keep their existing behavior unchanged.
   if (shift && isSplitEffective(shift, effectiveAttDate)) {
     return processSplitPunch({
-      personnelId, employeeName, company, shift, attDate: effectiveAttDate, timestamp,
+      personnelId, employeeName, company, employee: emp, shift, attDate: effectiveAttDate, timestamp,
       source, location, workLocation, currentUser, settings,
       workLocationName: punchLocation?.location?.location_name || '',
       shiftId: shift.id, shiftName: shift.shift_name,
@@ -377,6 +378,14 @@ export async function recordPunch({
     // Monitoring starts at this first clock-in — a required working day is only
     // ever Absent once it has started.
     await stampAttendanceStartDate(personnelId, attDate);
+    // First accepted clock-in → the personnel status becomes Active on Site when
+    // the person is eligible. The punch is already saved; a failed status update
+    // is retried by historical reconciliation and never affects this result.
+    // People who are already Active on Site (or protected) are skipped here, so a
+    // normal scan never pays for a status check it does not need.
+    if (isActivationCandidate(emp)) {
+      await syncActiveOnSite({ personnelId, attendanceDate: attDate, source, recordId: session.id });
+    }
     return { action: 'created', record: session, punchSequence: 1 };
   }
 
@@ -471,7 +480,7 @@ export async function recordPunch({
 // per-punch window validation, and cross-midnight handling — all under the
 // shift's attendance_date. Normal-shift behavior is untouched.
 async function processSplitPunch({
-  personnelId, employeeName, company, shift, attDate, timestamp,
+  personnelId, employeeName, company, employee = null, shift, attDate, timestamp,
   source, location, workLocation, workLocationName = '', currentUser, settings, shiftId, shiftName,
   locationRequired = false,
 }) {
@@ -594,6 +603,10 @@ async function processSplitPunch({
       ['first_in_at'], email);
     // Monitoring starts at this first clock-in (see @/lib/attendanceStart).
     await stampAttendanceStartDate(personnelId, attDate);
+    // Same automatic status rule as the normal punch path.
+    if (isActivationCandidate(employee)) {
+      await syncActiveOnSite({ personnelId, attendanceDate: attDate, source, recordId: session.id });
+    }
     return { action: 'created', record: { ...session, attendance_status: initState.calculatedStatus, calculated_status: initState.calculatedStatus }, punchSequence: pSeq, punchKey: expectedKey };
   }
 

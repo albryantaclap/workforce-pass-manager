@@ -11,8 +11,10 @@
  *                     land here as 'Onboarding'; the app NEVER assigns
  *                     'Active on Site' by itself.
  *   Active on Site  → mobilized, actively working on the project/site.
- *                     Set by hand only — never by the app, an import or any
- *                     automatic rule.
+ *                     Set by hand, or automatically by the FIRST accepted
+ *                     clock-in for eligible personnel (see @/lib/autoActivation
+ *                     and base44/shared/autoActivation.ts). It is never removed
+ *                     automatically — only an authorized status change does that.
  *   Onboarding      → registered, still completing requirements (Medical,
  *                     Gate Pass, Training, Project ID, …). Never auto-promoted.
  *   Inactive        → no longer connected/active on the project (resigned,
@@ -110,8 +112,10 @@ export const PERSONNEL_STATUS_CONFIG = {
  * unassigned, or as 'Inactive' when the record is already flagged
  * is_active = false. The legacy personnel status 'Demobilized' reads as
  * 'Inactive' (demobilization is a camp status, never a project status).
- * 'Active on Site' is never inferred: it only ever appears because a person
- * set it.
+ * 'Active on Site' is never inferred from attendance history alone: it only
+ * appears because a person set it, or because that person recorded their first
+ * valid clock-in while eligible (Onboarding / no status). Inactive, resigned,
+ * terminated and demobilized personnel are never reactivated automatically.
  */
 export const normalizeStatus = (status, isActiveFlag) => {
   if (status === DEMOBILIZED) return INACTIVE;

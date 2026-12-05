@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,11 +9,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { useRbac } from '@/lib/useRbac';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Edit2, X, Clock, Calendar, Settings as SettingsIcon, Sun, Moon, MapPin } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Clock, Calendar, Settings as SettingsIcon, Sun, MapPin, UserCheck } from 'lucide-react';
 import ShiftAssignEmployees from './ShiftAssignEmployees';
 import { useAttendanceEmployees } from '@/hooks/useAttendanceEmployees';
 import PillTabsBar from '@/components/common/PillTabsBar';
 import WorkLocationSettings from './WorkLocationSettings';
+import AutoStatusSettings from './AutoStatusSettings';
 
 const DAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -24,6 +25,7 @@ const SETTINGS_TABS = [
   { key: 'holidays', label: 'Holidays', icon: Sun },
   { key: 'rules', label: 'Late & Overtime Rules', icon: SettingsIcon },
   { key: 'work-locations', label: 'Branch / Work Locations', icon: MapPin },
+  { key: 'auto-status', label: 'Automatic Status', icon: UserCheck },
 ];
 
 export default function AttendanceSettings({ settings, shifts, assignments, holidays }) {
@@ -44,6 +46,7 @@ export default function AttendanceSettings({ settings, shifts, assignments, holi
       {activeTab === 'holidays' && <HolidaysSettings holidays={holidays} canEdit={canEdit} />}
       {activeTab === 'rules' && <RulesSettings settings={settings} canEdit={canEdit} />}
       {activeTab === 'work-locations' && <WorkLocationSettings canEdit={canEdit} />}
+      {activeTab === 'auto-status' && <AutoStatusSettings settings={settings} canEdit={canEdit} />}
     </div>
   );
 }

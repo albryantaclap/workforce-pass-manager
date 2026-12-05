@@ -89,6 +89,16 @@
       "default": false,
       "description": "When enabled, a work location must be selected before a new attendance punch is accepted"
     },
+    "auto_activate_active_on_site": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatic Personnel Status Update: when enabled, eligible personnel (Onboarding or no status yet) become 'Active on Site' automatically after their first accepted clock-in. When disabled, future automatic updates stop and existing statuses stay unchanged."
+    },
+    "auto_activate_include_manual": {
+      "type": "boolean",
+      "default": true,
+      "description": "Automatic Personnel Status Update: allow valid manual and bulk manual Clock In entries to trigger the automatic 'Active on Site' update."
+    },
     "updated_by": {
       "type": "string",
       "description": "Email of user who last updated settings"
