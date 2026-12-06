@@ -29,6 +29,7 @@ export default function Dashboard() {
   const [trainingStatusFilter, setTrainingStatusFilter] = useState([]);
   const [pidStatusFilter, setPidStatusFilter] = useState([]);
   const [medicalResultFilter, setMedicalResultFilter] = useState([]);
+  const [personnelStatusFilter, setPersonnelStatusFilter] = useState([]);
   const [locationFilter, setLocationFilter] = useState([]);
   const [dirIndirFilter, setDirIndirFilter] = useState('');
   const [trApprovedFrom, setTrApprovedFrom] = useState('');
@@ -325,6 +326,7 @@ export default function Dashboard() {
       const matchPid = pidStatusFilter.length === 0 || pidStatusFilter.includes(effectivePid);
       const matchTraining = trainingStatusFilter.length === 0 || trainingStatusFilter.includes(e.training_status);
       const matchMedResult = medicalResultFilter.length === 0 || medicalResultFilter.includes(e.ftw_result);
+      const matchStatus = personnelStatusFilter.length === 0 || personnelStatusFilter.includes(e.personnel_status || '');
       const trainSchedDate = normalizeDate(e.training_date_scheduled) || '';
       const matchTrainSchedFrom = !trainingScheduledFrom || trainSchedDate >= trainingScheduledFrom;
       const matchTrainSchedTo = !trainingScheduledTo || trainSchedDate <= trainingScheduledTo;
@@ -340,11 +342,11 @@ export default function Dashboard() {
       const pidDate = normalizeDate(e.pid_issue_date) || '';
       const matchPidFrom = !pidIssueFrom || pidDate >= pidIssueFrom;
       const matchPidTo = !pidIssueTo || pidDate <= pidIssueTo;
-      return matchCo && matchPos && matchDept && matchLocation && matchDirIndir && matchRlic && matchPid && matchTraining && matchMedResult && matchTrainSchedFrom && matchTrainSchedTo && matchTrFrom && matchTrTo && matchGpIssueFrom && matchGpIssueTo && matchGpReceivedFrom && matchGpReceivedTo && matchPidFrom && matchPidTo && matchManager;
+      return matchCo && matchPos && matchDept && matchLocation && matchDirIndir && matchRlic && matchPid && matchTraining && matchMedResult && matchStatus && matchTrainSchedFrom && matchTrainSchedTo && matchTrFrom && matchTrTo && matchGpIssueFrom && matchGpIssueTo && matchGpReceivedFrom && matchGpReceivedTo && matchPidFrom && matchPidTo && matchManager;
     });
-  },     [employees, companyFilter, positionFilter, departmentFilter, locationFilter, dirIndirFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, medicalResultFilter, trainingScheduledFrom, trainingScheduledTo, customRlicStatuses, customPidStatuses, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo, gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, selectedManagerIds, managers]);
+  },     [employees, companyFilter, positionFilter, departmentFilter, locationFilter, dirIndirFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, medicalResultFilter, personnelStatusFilter, trainingScheduledFrom, trainingScheduledTo, customRlicStatuses, customPidStatuses, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo, gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, selectedManagerIds, managers]);
 
-  const hasFilter = selectedManagerIds.length > 0 || companyFilter.length > 0 || positionFilter.length > 0 || departmentFilter.length > 0 || locationFilter.length > 0 || !!dirIndirFilter || rlicStatusFilter.length > 0 || trainingStatusFilter.length > 0 || pidStatusFilter.length > 0 || medicalResultFilter.length > 0 || !!trainingScheduledFrom || !!trainingScheduledTo || !!trApprovedFrom || !!trApprovedTo || !!gpIssueFrom || !!gpIssueTo || !!gpReceivedFrom || !!gpReceivedTo || !!pidIssueFrom || !!pidIssueTo;
+  const hasFilter = selectedManagerIds.length > 0 || companyFilter.length > 0 || positionFilter.length > 0 || departmentFilter.length > 0 || locationFilter.length > 0 || !!dirIndirFilter || rlicStatusFilter.length > 0 || trainingStatusFilter.length > 0 || pidStatusFilter.length > 0 || medicalResultFilter.length > 0 || personnelStatusFilter.length > 0 || !!trainingScheduledFrom || !!trainingScheduledTo || !!trApprovedFrom || !!trApprovedTo || !!gpIssueFrom || !!gpIssueTo || !!gpReceivedFrom || !!gpReceivedTo || !!pidIssueFrom || !!pidIssueTo;
 
   const companyCounts = useMemo(() => {
     const knownValues = new Set(allCompanyOptions.map(c => c.value));
@@ -474,7 +476,7 @@ export default function Dashboard() {
     setCompanyFilter([]); setPositionFilter([]); setDepartmentFilter([]); setLocationFilter([]);
     setDirIndirFilter('');
     setRlicStatusFilter([]); setTrainingStatusFilter([]); setPidStatusFilter([]);
-    setMedicalResultFilter([]); setTrainingScheduledFrom(''); setTrainingScheduledTo('');
+    setMedicalResultFilter([]); setPersonnelStatusFilter([]); setTrainingScheduledFrom(''); setTrainingScheduledTo('');
     setTrApprovedFrom(''); setTrApprovedTo(''); setGpIssueFrom(''); setGpIssueTo('');
     setGpReceivedFrom(''); setGpReceivedTo('');
     setPidIssueFrom(''); setPidIssueTo('');
@@ -531,6 +533,7 @@ export default function Dashboard() {
         trainingStatusFilter={trainingStatusFilter} setTrainingStatusFilter={setTrainingStatusFilter} trainingOptions={allTrainingOptions}
         pidStatusFilter={pidStatusFilter} setPidStatusFilter={setPidStatusFilter} pidOptions={allPidOptions}
         medicalResultFilter={medicalResultFilter} setMedicalResultFilter={setMedicalResultFilter} medicalOptions={allMedicalResultOptions}
+        personnelStatusFilter={personnelStatusFilter} setPersonnelStatusFilter={setPersonnelStatusFilter}
         trainingScheduledFrom={trainingScheduledFrom} setTrainingScheduledFrom={setTrainingScheduledFrom}
         trainingScheduledTo={trainingScheduledTo} setTrainingScheduledTo={setTrainingScheduledTo}
         trApprovedFrom={trApprovedFrom} setTrApprovedFrom={setTrApprovedFrom}

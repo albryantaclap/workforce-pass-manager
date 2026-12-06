@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import {
   X, SlidersHorizontal, Building2, LayoutGrid, Briefcase, UserCog,
   MapPin, ArrowLeftRight, CheckCircle2, BookOpen, CreditCard,
-  HeartPulse, CalendarDays, ChevronDown, Check, ShieldCheck, BedDouble
+  HeartPulse, CalendarDays, ChevronDown, Check, ShieldCheck, BedDouble,
+  HardHat, UserPlus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,7 @@ export default function FilterToolbar({
   qidStatusFilter = [], setQidStatusFilter, qidOptions = [],
   medicalResultFilter = [], setMedicalResultFilter, medicalOptions = [],
   roomTypeFilter = [], setRoomTypeFilter, roomTypeOptions = [],
+  personnelStatusFilter = [], setPersonnelStatusFilter,
 
   trainingScheduledFrom = '', setTrainingScheduledFrom,
   trainingScheduledTo = '', setTrainingScheduledTo,
@@ -60,6 +62,7 @@ export default function FilterToolbar({
     if (setQidStatusFilter) qidStatusFilter.forEach(v => chips.push({ label: 'QID', value: v, onRemove: () => setQidStatusFilter(qidStatusFilter.filter(x => x !== v)) }));
     if (setMedicalResultFilter) medicalResultFilter.forEach(v => chips.push({ label: 'Medical', value: v, onRemove: () => setMedicalResultFilter(medicalResultFilter.filter(x => x !== v)) }));
     if (setRoomTypeFilter) roomTypeFilter.forEach(v => chips.push({ label: 'Room Type', value: v, onRemove: () => setRoomTypeFilter(roomTypeFilter.filter(x => x !== v)) }));
+    if (setPersonnelStatusFilter) personnelStatusFilter.forEach(v => chips.push({ label: 'Status', value: v, onRemove: () => setPersonnelStatusFilter(personnelStatusFilter.filter(x => x !== v)) }));
     if (trainingScheduledFrom) chips.push({ label: 'Train Sched ≥', value: trainingScheduledFrom, onRemove: () => setTrainingScheduledFrom?.('') });
     if (trainingScheduledTo) chips.push({ label: 'Train Sched ≤', value: trainingScheduledTo, onRemove: () => setTrainingScheduledTo?.('') });
     if (trApprovedFrom) chips.push({ label: 'TR Approved ≥', value: trApprovedFrom, onRemove: () => setTrApprovedFrom?.('') });
@@ -71,7 +74,7 @@ export default function FilterToolbar({
     if (pidIssueFrom) chips.push({ label: 'PID Issue ≥', value: pidIssueFrom, onRemove: () => setPidIssueFrom?.('') });
     if (pidIssueTo) chips.push({ label: 'PID Issue ≤', value: pidIssueTo, onRemove: () => setPidIssueTo?.('') });
     return chips;
-  }, [companyFilter, departmentFilter, positionFilter, selectedManagerIds, locationFilter, dirIndirFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, roomTypeFilter, trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo, gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo]);
+  }, [companyFilter, departmentFilter, positionFilter, selectedManagerIds, locationFilter, dirIndirFilter, rlicStatusFilter, trainingStatusFilter, pidStatusFilter, qidStatusFilter, medicalResultFilter, roomTypeFilter, personnelStatusFilter, trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo, gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo]);
 
   const hasFilter = activeChips.length > 0;
 
@@ -80,6 +83,7 @@ export default function FilterToolbar({
     managerChange([]); setLocationFilter?.([]); setDirIndirFilter?.('');
     setRlicStatusFilter?.([]); setTrainingStatusFilter?.([]); setPidStatusFilter?.([]); setQidStatusFilter?.([]); setMedicalResultFilter?.([]);
     setRoomTypeFilter?.([]);
+    setPersonnelStatusFilter?.([]);
     setTrainingScheduledFrom?.(''); setTrainingScheduledTo?.('');
     setTrApprovedFrom?.(''); setTrApprovedTo?.('');
     setGpIssueFrom?.(''); setGpIssueTo?.('');
@@ -135,6 +139,8 @@ export default function FilterToolbar({
           qidOptions.length > 0 && setQidStatusFilter,
           medicalOptions.length > 0 && setMedicalResultFilter,
           roomTypeOptions.length > 0 && setRoomTypeFilter,
+          !!setPersonnelStatusFilter,
+          !!setPersonnelStatusFilter,
         ].filter(Boolean).length}, 1fr)` }}>
           {companyOptions.length > 0 && setCompanyFilter && (
             <PillMultiSelect icon={<Building2 className="w-3 h-3 text-blue-500" />} label="Company" options={companyOptions} value={companyFilter} onChange={setCompanyFilter} color="blue" fullWidth />
@@ -179,6 +185,34 @@ export default function FilterToolbar({
           )}
           {roomTypeOptions.length > 0 && setRoomTypeFilter && (
             <PillMultiSelect icon={<BedDouble className="w-3 h-3 text-teal-500" />} label="Room Type" options={roomTypeOptions} value={roomTypeFilter} onChange={setRoomTypeFilter} color="teal" fullWidth />
+          )}
+          {setPersonnelStatusFilter && (
+            <PillToggle
+              icon={<HardHat className="w-3 h-3 text-emerald-500" />}
+              label="Active on Site"
+              active={personnelStatusFilter.includes('Active on Site')}
+              onToggle={() => setPersonnelStatusFilter(
+                personnelStatusFilter.includes('Active on Site')
+                  ? personnelStatusFilter.filter(x => x !== 'Active on Site')
+                  : [...personnelStatusFilter, 'Active on Site']
+              )}
+              color="emerald"
+              fullWidth
+            />
+          )}
+          {setPersonnelStatusFilter && (
+            <PillToggle
+              icon={<UserPlus className="w-3 h-3 text-indigo-500" />}
+              label="Onboarding"
+              active={personnelStatusFilter.includes('Onboarding')}
+              onToggle={() => setPersonnelStatusFilter(
+                personnelStatusFilter.includes('Onboarding')
+                  ? personnelStatusFilter.filter(x => x !== 'Onboarding')
+                  : [...personnelStatusFilter, 'Onboarding']
+              )}
+              color="indigo"
+              fullWidth
+            />
           )}
         </div>
 
@@ -379,6 +413,30 @@ function PillMultiSelect({ icon, label, options, value, onChange, color = 'blue'
       </button>
       {dropdown}
     </>
+  );
+}
+
+/* ──────────────────────────────────────────────
+   PillToggle — on/off filter pill
+────────────────────────────────────────────── */
+function PillToggle({ icon, label, active, onToggle, color = 'emerald', fullWidth = false }) {
+  const cv = colorVariants[color] || colorVariants.emerald;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={cn(
+        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-all shadow-sm hover:shadow-md',
+        fullWidth ? 'w-full justify-between' : 'whitespace-nowrap',
+        active ? cv.active : inactiveBase
+      )}
+    >
+      <span className="flex items-center gap-1.5 min-w-0 truncate">
+        {icon}
+        <span className="truncate">{label}</span>
+      </span>
+      {active && <Check className="w-3 h-3 flex-shrink-0" />}
+    </button>
   );
 }
 
