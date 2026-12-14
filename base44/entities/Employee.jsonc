@@ -195,6 +195,10 @@
       "type": "string",
       "description": "COMO Camp room type (sourced dynamically from Admin Panel \u2192 Lookups \u2192 COMO Room Types). Only applies when current_location is COMO CAMP: the Personnel Form keeps this dropdown disabled, and clears it, for any other location."
     },
+    "room_no": {
+      "type": "string",
+      "description": "COMO Camp room number. Only enabled when a COMO Room Type is selected: the Personnel Form keeps it disabled, and clears it, when no room type is chosen or the location is not COMO CAMP."
+    },
     "dir_indir": {
       "type": "string",
       "enum": [

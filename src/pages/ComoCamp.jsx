@@ -1265,6 +1265,7 @@ export default function ComoCamp() {
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">PID Days Left</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Location</TableHead>
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room Type</TableHead>}
+                  {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room No.</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-in</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-out</TableHead>}
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Contact</TableHead>
@@ -1274,11 +1275,11 @@ export default function ComoCamp() {
               <TableBody>
                 {isLoading ? (
                   Array(8).fill(0).map((_, i) => (
-                    <TableRow key={i}>{Array(17).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
+                    <TableRow key={i}>{Array(18).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
                   ))
                 ) : sorted.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={editMode ? 18 : 17} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
+                    <TableCell colSpan={editMode ? 19 : 18} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
                   </TableRow>
                 ) : (
                   pagedRows.map((emp) => (
@@ -1324,6 +1325,9 @@ export default function ComoCamp() {
                             <span className="text-xs uppercase">{emp.como_room_type || '—'}</span>
                           )}
                         </TableCell>
+                      )}
+                      {isComo && (
+                        <TableCell className="text-xs whitespace-nowrap uppercase">{emp.room_no || '—'}</TableCell>
                       )}
                       {isComo && (
                         <TableCell className="whitespace-nowrap">

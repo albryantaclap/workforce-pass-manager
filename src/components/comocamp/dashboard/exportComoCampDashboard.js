@@ -90,6 +90,8 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
     { header: 'PID Status', key: 'pidStatus', width: 20 },
     { header: 'PID Expiry', key: 'pidExpiry', width: 14 },
     { header: 'Work Location', key: 'location', width: 16 },
+    { header: 'Room Type', key: 'roomType', width: 14 },
+    { header: 'Room No', key: 'roomNo', width: 12 },
     { header: 'Assigned Manager', key: 'manager', width: 22 },
     { header: 'Contact', key: 'contact', width: 16 },
   ];
@@ -102,6 +104,8 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
     pidStatus: computePassStatus(e.pid_expiry, 'pid', e.pid_status),
     pidExpiry: formatDate(e.pid_expiry),
     location: e.current_location || '',
+    roomType: e.como_room_type || '',
+    roomNo: e.room_no || '',
     manager: e.assigned_manager_name || 'Unassigned',
     contact: e.contact_details || '',
   }));

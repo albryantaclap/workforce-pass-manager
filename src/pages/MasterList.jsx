@@ -273,6 +273,7 @@ export default function MasterList() {
       Designation_Org_Chart: e.designation_org_chart, Department: e.department,
       Company: e.company, Company_Type: e.company_type, Personnel_Status: personnelStatusLabel(resolvePersonnelStatus(e)), Nationality: e.nationality,
       Religion: e.religion, Location: e.current_location,
+      Room_Type: e.como_room_type, Room_No: e.room_no,
       Camp_Check_in_Date: ci ? ci.toLocaleDateString('en-CA') : '',
       Camp_Check_in_Time: ci ? ci.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '',
       Camp_Check_out_Date: co ? co.toLocaleDateString('en-CA') : '',
@@ -439,6 +440,7 @@ export default function MasterList() {
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Religion</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Location</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room Type</TableHead>
+                <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room No.</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-in</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-out</TableHead>
                 <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Contact</TableHead>
@@ -481,11 +483,11 @@ export default function MasterList() {
             <TableBody>
               {isLoading ? (
                 Array(8).fill(0).map((_, i) => (
-                  <TableRow key={i}>{Array(50).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array(51).fill(0).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
                 ))
               ) : tabData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={50} className="text-center py-12 text-muted-foreground">No records found</TableCell>
+                  <TableCell colSpan={51} className="text-center py-12 text-muted-foreground">No records found</TableCell>
                 </TableRow>
               ) : (
                 pagedRows.map((emp) => (
@@ -511,6 +513,7 @@ export default function MasterList() {
                     <TableCell className="text-xs whitespace-nowrap uppercase"><InlineEditCell value={emp.religion} field="religion" empId={emp.id} onSave={handleCellSave} editMode={editMode} /></TableCell>
                     <TableCell className="text-xs whitespace-nowrap"><InlineEditCell value={emp.current_location} field="current_location" empId={emp.id} type="select" options={locationOptions} onSave={handleCellSave} editMode={editMode} /></TableCell>
                     <TableCell className="text-xs whitespace-nowrap">{emp.como_room_type || '—'}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap uppercase">{emp.room_no || '—'}</TableCell>
                     {(() => { const att = latestAttByPersonnel.get(emp.id); const ci = att?.check_in_at ? formatDateTimeCompact(att.check_in_at) : null; return <TableCell className="text-xs whitespace-nowrap">{ci ? <><div>{ci.date}</div><div className="text-muted-foreground">{ci.time}</div></> : <span className="text-muted-foreground">—</span>}</TableCell>; })()}
                     {(() => { const att = latestAttByPersonnel.get(emp.id); const co = att?.check_out_at ? formatDateTimeCompact(att.check_out_at) : null; return <TableCell className="text-xs whitespace-nowrap">{co ? <><div>{co.date}</div><div className="text-muted-foreground">{co.time}</div></> : <span className="text-muted-foreground">—</span>}</TableCell>; })()}
                     <TableCell className="text-xs whitespace-nowrap uppercase"><InlineEditCell value={emp.contact_details} field="contact_details" empId={emp.id} onSave={handleCellSave} editMode={editMode} /></TableCell>

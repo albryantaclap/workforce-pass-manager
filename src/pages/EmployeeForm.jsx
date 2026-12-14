@@ -44,6 +44,7 @@ const emptyForm = {
   status_effective_date: '', last_working_date: '', status_reason: '', status_remarks: '',
   inactive_date: '', inactive_reason: '',
   como_room_type: '',
+  room_no: '',
   camp_status: '', camp_check_in_at: '', camp_check_out_at: '', demobilized_at: '',
   demobilization_date: '', demobilization_reason: '',
   status_changed_by: '', status_changed_at: '',
@@ -640,6 +641,12 @@ export default function EmployeeForm() {
       // when the location changes to anything else.
       if (field === 'current_location' && (processed || '').trim().toUpperCase() !== 'COMO CAMP') {
         next.como_room_type = '';
+        next.room_no = '';
+      }
+
+      // Room No. only applies with a selected COMO Room Type — clear it when the type is removed.
+      if (field === 'como_room_type' && !(processed || '').trim()) {
+        next.room_no = '';
       }
 
       // Auto-recalculate RLIC status when gate pass expiry changes
@@ -916,7 +923,7 @@ export default function EmployeeForm() {
         {/* Work Info */}
         <Card className="p-6">
           <h3 className="text-sm font-semibold mb-4 text-primary">Work Information</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <Field label="Company *">
               <SearchableSelect
                 value={form.company || ''}
@@ -943,6 +950,15 @@ export default function EmployeeForm() {
                   ))}
                 </SelectContent>
               </Select>
+            </Field>
+            <Field label="Room No.">
+              <Input
+                value={form.room_no || ''}
+                onChange={e => handleChange('room_no', e.target.value)}
+                disabled={!isComoCampLocation || !form.como_room_type}
+                placeholder={form.como_room_type ? 'Room no.' : 'Select room type first'}
+                className={!isComoCampLocation || !form.como_room_type ? 'opacity-60 bg-muted/40 cursor-not-allowed' : ''}
+              />
             </Field>
             <Field label="Department">
               <SearchableSelect
