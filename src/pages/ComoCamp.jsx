@@ -516,8 +516,13 @@ export default function ComoCamp() {
     onError: () => toast({ title: 'Save failed', variant: 'destructive' }),
   });
 
-  // COMO Camp dataset (Work Location = COMO CAMP, normalized)
-  const comoEmployees = useMemo(() => employees.filter(isComoCamp), [employees]);
+  // COMO Camp dataset — everyone currently located in COMO Camp, plus everyone
+  // with a COMO Camp stay record, so personnel who already checked out (their
+  // Location is now OUTSIDE) keep their camp records in this list.
+  const comoEmployees = useMemo(
+    () => employees.filter(e => isComoCamp(e) || latestByPersonnel.has(e.id)),
+    [employees, latestByPersonnel]
+  );
   // Tab scope: the Dashboard tab is the All Locations summary, so it shares the
   // All Locations dataset. Only the COMO Camp tab narrows to camp personnel.
   const isDashboard = activeTab === 'dashboard';
@@ -1337,7 +1342,7 @@ export default function ComoCamp() {
                             sessionCount={countByPersonnel.get(emp.id) || 0}
                             canEdit={canEdit}
                             isToday={isToday}
-                            isComoCamp={(emp.current_location || '').trim().toUpperCase() === 'COMO CAMP'}
+                            isComoCamp={isComoCamp(emp) || latestByPersonnel.has(emp.id)}
                             onCheckIn={(e) => setCheckInDialog({ open: true, emp: e })}
                             onHistory={(e) => setHistoryDialog({ open: true, emp: e })}
                           />
@@ -1351,7 +1356,7 @@ export default function ComoCamp() {
                             latestRecord={latestByPersonnel.get(emp.id)}
                             canEdit={canEdit}
                             isToday={isToday}
-                            isComoCamp={(emp.current_location || '').trim().toUpperCase() === 'COMO CAMP'}
+                            isComoCamp={isComoCamp(emp) || latestByPersonnel.has(emp.id)}
                             onCheckOut={(e, r) => setCheckOutDialog({ open: true, emp: e, record: r })}
                           />
                         </TableCell>
