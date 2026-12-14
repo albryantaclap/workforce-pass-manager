@@ -35,7 +35,7 @@ import { useCampStaysByDate } from '@/hooks/useCampStaysByDate';
 import CheckInDialog from '../components/comocamp/CheckInDialog';
 import CheckOutDialog from '../components/comocamp/CheckOutDialog';
 import { demobilizeFromCamp, recordCampMovement } from '@/lib/campDemobilization';
-import { CAMP_STATUS } from '@/lib/campStatus';
+import { CAMP_STATUS, resolveCampStatus } from '@/lib/campStatus';
 import AttendanceHistoryDialog from '../components/comocamp/AttendanceHistoryDialog';
 import AttendanceCorrectionDialog from '../components/comocamp/AttendanceCorrectionDialog';
 import ComoCampEditDialog from '../components/comocamp/ComoCampEditDialog';
@@ -618,17 +618,16 @@ export default function ComoCamp() {
       const matchesMedical = medicalResultFilter.length === 0 || medicalResultFilter.includes(emp.ftw_result);
       const matchesRoomType = roomTypeFilter.length === 0 || roomTypeFilter.includes(emp.como_room_type);
       const matchesWorkLocQuick = !workLocationQuick || (emp.current_location || '').trim().toUpperCase() === workLocationQuick;
-      // Attendance status filter uses the LATEST session for Checked In /
-      // Checked Out (so it matches the row display and the Master List), and
-      // the selected-date session set for "Not Checked In" (no session on the
-      // selected date).
+      // Camp status filter — resolved from the SAME latest stay the row shows,
+      // so a person who has checked in to camp can never be listed as
+      // "Not Checked In". Inside Camp = open stay, Checked Out = latest stay
+      // closed, Not Checked In = no camp stay recorded for this person at all.
       const latestRec = isComo ? latestByPersonnel.get(emp.id) : null;
-      const latestSt = getAttendanceStatus(latestRec);
-      const hasDaySession = isComo ? daySessionIds.has(emp.id) : false;
+      const campStatus = isComo ? resolveCampStatus(emp, latestRec) : null;
       const matchesAtt = !isComo || attendanceStatus === 'all' ||
-        (attendanceStatus === ATT_STATUS.CHECKED_IN && latestSt === ATT_STATUS.CHECKED_IN) ||
-        (attendanceStatus === ATT_STATUS.CHECKED_OUT && latestSt === ATT_STATUS.CHECKED_OUT) ||
-        (attendanceStatus === ATT_STATUS.NOT_CHECKED_IN && !hasDaySession);
+        (attendanceStatus === ATT_STATUS.CHECKED_IN && campStatus === CAMP_STATUS.INSIDE_CAMP) ||
+        (attendanceStatus === ATT_STATUS.CHECKED_OUT && campStatus === CAMP_STATUS.CHECKED_OUT) ||
+        (attendanceStatus === ATT_STATUS.NOT_CHECKED_IN && campStatus === CAMP_STATUS.NOT_CHECKED_IN);
 
       const trainSchedDate = normalizeDate(emp.training_date_scheduled) || '';
       const matchTrainSchedFrom = !trainingScheduledFrom || trainSchedDate >= trainingScheduledFrom;
@@ -656,7 +655,7 @@ export default function ComoCamp() {
   }, [baseDataset, search, companyFilter, departmentFilter, positionFilter, selectedManagerIds, managers,
     locationFilter, dirIndirFilter, rlicStatusFilter, pidStatusFilter, qidStatusFilter, trainingStatusFilter, medicalResultFilter, roomTypeFilter,
     trainingScheduledFrom, trainingScheduledTo, trApprovedFrom, trApprovedTo, gpIssueFrom, gpIssueTo,
-    gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, workLocationQuick, isComo, attendanceStatus, latestByPersonnel, daySessionIds]);
+    gpReceivedFrom, gpReceivedTo, pidIssueFrom, pidIssueTo, workLocationQuick, isComo, attendanceStatus, latestByPersonnel]);
 
   // Default sort:
   //  - All Locations: Work Location ASC (blank last) → Company ASC → Position Rank ASC → Full Name ASC
@@ -1220,7 +1219,7 @@ export default function ComoCamp() {
             attendanceStatus={attendanceStatus}
             setAttendanceStatus={setAttendanceStatus}
           />
-          <AttendanceKpiCards data={sorted} latestByPersonnel={latestByPersonnel} daySessionIds={daySessionIds} onCard={handleAttCardClick} />
+          <AttendanceKpiCards data={sorted} latestByPersonnel={latestByPersonnel} onCard={handleAttCardClick} />
         </>
       )}
 

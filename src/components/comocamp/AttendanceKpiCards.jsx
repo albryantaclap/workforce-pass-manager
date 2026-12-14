@@ -1,21 +1,23 @@
 import React, { useMemo } from 'react';
 import { Users, LogIn, LogOut, DoorOpen, UserMinus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getAttendanceStatus, ATT_STATUS } from '@/lib/attendanceUtils';
+import { resolveCampStatus, CAMP_STATUS } from '@/lib/campStatus';
 
-// COMO Camp stay KPI strip. Uses the LATEST camp stay (across all dates) for
-// Inside Camp / Checked Out, and the selected-date stay set for "Not Checked
-// In" (no stay on the selected date). These are CAMP/ACCOMMODATION counts only
-// — they do NOT affect work attendance calculations.
-export default function AttendanceKpiCards({ data, latestByPersonnel, daySessionIds, onCard }) {
+// COMO Camp stay KPI strip. Counts are resolved from the SAME latest camp stay
+// the table rows display, so the cards always agree with the list:
+//   Inside Camp    → open stay
+//   Checked Out    → latest stay closed
+//   Not Checked In → no camp stay recorded for that person at all
+// These are CAMP/ACCOMMODATION counts only — they never affect work attendance.
+export default function AttendanceKpiCards({ data, latestByPersonnel, onCard }) {
   const stats = useMemo(() => {
-    let checkedIn = 0, checkedOut = 0;
+    let checkedIn = 0, checkedOut = 0, notCheckedIn = 0;
     for (const e of data) {
-      const st = getAttendanceStatus(latestByPersonnel.get(e.id));
-      if (st === ATT_STATUS.CHECKED_IN) checkedIn++;
-      else if (st === ATT_STATUS.CHECKED_OUT) checkedOut++;
+      const st = resolveCampStatus(e, latestByPersonnel.get(e.id));
+      if (st === CAMP_STATUS.INSIDE_CAMP) checkedIn++;
+      else if (st === CAMP_STATUS.CHECKED_OUT) checkedOut++;
+      else if (st === CAMP_STATUS.NOT_CHECKED_IN) notCheckedIn++;
     }
-    const notCheckedIn = data.filter(e => !daySessionIds.has(e.id)).length;
     return {
       total: data.length,
       checkedIn,
@@ -23,7 +25,7 @@ export default function AttendanceKpiCards({ data, latestByPersonnel, daySession
       inside: checkedIn,
       notCheckedIn,
     };
-  }, [data, latestByPersonnel, daySessionIds]);
+  }, [data, latestByPersonnel]);
 
   const cards = [
     { id: 'attTotal', label: 'Total Personnel', value: stats.total, icon: Users, cls: 'bg-slate-50 text-slate-700 border-slate-200' },
