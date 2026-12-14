@@ -26,6 +26,12 @@ import { INACTIVE, resolvePersonnelStatus } from '@/lib/personnelStatus';
 const toDateOnly = (value) =>
   value ? new Date(value).toLocaleDateString('en-CA') : new Date().toLocaleDateString('en-CA');
 
+// Camp check-out moves the person's Location to OUTSIDE and a camp check-in
+// brings it back to COMO CAMP, so the COMO Camp list only holds people who are
+// actually accommodated in camp.
+const CAMP_LOCATION = 'COMO CAMP';
+const OUTSIDE_LOCATION = 'OUTSIDE';
+
 const auditMeta = (user) => {
   const nowIso = new Date().toISOString();
   return {
@@ -43,6 +49,9 @@ export async function recordCampMovement({ emp, status, checkInAt, checkOutAt, u
   if (checkInAt !== undefined) updates.camp_check_in_at = checkInAt;
   if (checkOutAt !== undefined) updates.camp_check_out_at = checkOutAt;
   if (status === CAMP_STATUS.DEMOBILIZED) updates.demobilized_at = toDateOnly(checkOutAt);
+  // Location follows the camp movement (personnel status stays untouched).
+  if (status === CAMP_STATUS.CHECKED_OUT) updates.current_location = OUTSIDE_LOCATION;
+  if (status === CAMP_STATUS.INSIDE_CAMP) updates.current_location = CAMP_LOCATION;
   return base44.entities.Employee.update(emp.id, { ...updates, ...auditMeta(user) });
 }
 
@@ -61,6 +70,8 @@ export async function demobilizeFromCamp({ emp, checkOutAt, reason, user }) {
     personnel_status: INACTIVE,
     is_active: false,
     camp_status: CAMP_STATUS.DEMOBILIZED,
+    // Out of camp as part of the demobilization.
+    current_location: OUTSIDE_LOCATION,
     camp_check_out_at: checkOutAt || emp.camp_check_out_at || '',
     demobilized_at: outDate,
     demobilization_date: outDate,
