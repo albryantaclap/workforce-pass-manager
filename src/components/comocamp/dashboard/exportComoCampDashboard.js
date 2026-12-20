@@ -3,12 +3,14 @@ import {
   aggregateAll, complianceItems, PID_EXPIRY_GROUPS,
 } from './comoCampAggregations';
 import { computePassStatus, formatDate } from '@/utils/constants';
+import { getCampLocation } from '@/lib/campPopulation';
+import { campStatusLabel, resolveCampStatus } from '@/lib/campStatus';
 
 const fmtDt = () => new Date().toLocaleString();
 
 /** Multi-sheet Excel workbook of the entire dashboard + filtered personnel. */
-export async function exportDashboardExcel({ data, isComo, filters }) {
-  const agg = aggregateAll(data);
+export async function exportDashboardExcel({ data, isComo, filters, campSummary, latestByPersonnel }) {
+  const agg = aggregateAll(data, campSummary);
   const wb = new ExcelJS.Workbook();
   wb.creator = 'GSO QATAR Workforce Pass Manager';
   wb.created = new Date();
@@ -23,6 +25,16 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
     ['Selected Tab', isComo ? 'COMO Camp' : 'All Locations'],
     ['Applied Filters', filters.join(' · ') || 'None'],
     ['Total Filtered Personnel', agg.kpi.total],
+    ['Current COMO Camp Personnel', campSummary.total],
+    ['Inside Camp', campSummary.inside],
+    ['Not Checked In', campSummary.notCheckedIn],
+    ['Checked Out (Excluded)', campSummary.checkedOut],
+    ['Demobilized (Excluded)', campSummary.demobilized],
+    ['Outside', campSummary.outside],
+    ['Recorded COMO Camp Locations', campSummary.reconciliation.storedLocation],
+    ['Added From Current Stays', campSummary.reconciliation.includedFromStays],
+    ['Excluded Departed Personnel', campSummary.reconciliation.excludedDeparted],
+    ['Conflicting Stay Histories Needing Review', campSummary.reconciliation.conflictingStays],
     ['Medical Accepted', agg.kpi.medAccepted],
     ['Medical Pending / Not Accepted', agg.kpi.medPending],
     ['Gate Pass Valid / Soon', agg.kpi.gpValid],
@@ -70,6 +82,11 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
   addComplianceSheet('Position', complianceItems(agg.byPosition));
   addComplianceSheet('Manager', complianceItems(agg.byManager));
 
+  const locationSheet = wb.addWorksheet('Current Locations');
+  locationSheet.columns = [{ header: 'Current Location', key: 'location', width: 28 }, { header: 'Personnel', key: 'count', width: 16 }];
+  campSummary.locations.forEach(row => locationSheet.addRow(row));
+  locationSheet.getRow(1).font = { bold: true };
+
   // ── PID Expiry ──
   const pe = wb.addWorksheet('PID Expiry');
   pe.columns = [{ header: 'Group', key: 'label', width: 24 }, { header: 'Count', key: 'value', width: 10 }];
@@ -89,7 +106,9 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
     { header: 'Training', key: 'training', width: 18 },
     { header: 'PID Status', key: 'pidStatus', width: 20 },
     { header: 'PID Expiry', key: 'pidExpiry', width: 14 },
-    { header: 'Work Location', key: 'location', width: 16 },
+    { header: 'Current Location', key: 'location', width: 16 },
+    { header: 'Recorded Location', key: 'recordedLocation', width: 18 },
+    { header: 'Camp Status', key: 'campStatus', width: 18 },
     { header: 'Room Type', key: 'roomType', width: 14 },
     { header: 'Room No', key: 'roomNo', width: 12 },
     { header: 'Assigned Manager', key: 'manager', width: 22 },
@@ -103,7 +122,10 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
     training: e.training_status || 'No Record',
     pidStatus: computePassStatus(e.pid_expiry, 'pid', e.pid_status),
     pidExpiry: formatDate(e.pid_expiry),
-    location: e.current_location || '',
+    location: getCampLocation(e, latestByPersonnel.get(e.id)),
+    recordedLocation: e.current_location || '',
+    campStatus: (e.current_location || '').trim().toUpperCase() === 'COMO CAMP' || latestByPersonnel.has(e.id)
+      ? campStatusLabel(resolveCampStatus(e, latestByPersonnel.get(e.id))) : '',
     roomType: e.como_room_type || '',
     roomNo: e.room_no || '',
     manager: e.assigned_manager_name || 'Unassigned',
@@ -122,13 +144,23 @@ export async function exportDashboardExcel({ data, isComo, filters }) {
 }
 
 /** Printable A3-landscape PDF report of the dashboard. */
-export function printDashboardPdf({ data, isComo, filters }) {
-  const agg = aggregateAll(data);
+export function printDashboardPdf({ data, isComo, filters, campSummary }) {
+  const agg = aggregateAll(data, campSummary);
   const title = isComo ? 'GSO QATAR — COMO CAMP PERSONNEL DASHBOARD' : 'GSO QATAR — WORK LOCATION PERSONNEL DASHBOARD';
   const completionPct = agg.kpi.total ? Math.round((agg.fullyComplete / agg.kpi.total) * 100) : 0;
 
   const kpiRows = [
     ['Total Filtered Personnel', agg.kpi.total],
+    ['Current COMO Camp Personnel', campSummary.total],
+    ['Inside Camp', campSummary.inside],
+    ['Not Checked In', campSummary.notCheckedIn],
+    ['Checked Out (Excluded)', campSummary.checkedOut],
+    ['Demobilized (Excluded)', campSummary.demobilized],
+    ['Outside', campSummary.outside],
+    ['Recorded COMO Camp Locations', campSummary.reconciliation.storedLocation],
+    ['Added From Current Stays', campSummary.reconciliation.includedFromStays],
+    ['Excluded Departed Personnel', campSummary.reconciliation.excludedDeparted],
+    ['Conflicting Stay Histories Needing Review', campSummary.reconciliation.conflictingStays],
     ['Medical Accepted', agg.kpi.medAccepted],
     ['Medical Pending / Not Accepted', agg.kpi.medPending],
     ['Gate Pass Valid / Soon', agg.kpi.gpValid],
@@ -175,6 +207,7 @@ export function printDashboardPdf({ data, isComo, filters }) {
     <div class="meta">Generated: ${fmtDt()} · Tab: ${isComo ? 'COMO Camp' : 'All Locations'} · Total Filtered: ${agg.kpi.total}</div>
     <div class="filters"><strong>Filters:</strong> ${filters.join(' · ') || 'None'}</div>
     <div class="section-title">KPI Summary</div>
+    <p class="meta">Camp total = Inside Camp + Not Checked In. Checked-out and demobilized personnel are excluded. Conflicting histories remain inside while their camp stay is open and need review.</p>
     <table><tbody>${kpiRows.map((r) => `<tr><td>${r[0]}</td><td style="text-align:right;font-weight:600">${r[1]}</td></tr>`).join('')}</tbody></table>
     <div class="grid">
       <div class="card"><h2>Company Compliance</h2><table><thead><tr><th>Company</th><th>Total</th><th>MD</th><th>GP</th><th>TR</th><th>PID</th><th>Complete</th><th>%</th></tr></thead><tbody>${complianceTable(complianceItems(agg.byCompany))}</tbody></table></div>
@@ -182,6 +215,8 @@ export function printDashboardPdf({ data, isComo, filters }) {
       <div class="card"><h2>Position Summary</h2><table><thead><tr><th>Position</th><th>Total</th><th>MD</th><th>GP</th><th>TR</th><th>PID</th><th>Complete</th><th>%</th></tr></thead><tbody>${complianceTable(complianceItems(agg.byPosition))}</tbody></table></div>
       <div class="card"><h2>Manager Summary</h2><table><thead><tr><th>Manager</th><th>Total</th><th>MD</th><th>GP</th><th>TR</th><th>PID</th><th>Complete</th><th>%</th></tr></thead><tbody>${complianceTable(complianceItems(agg.byManager))}</tbody></table></div>
     </div>
+    <div class="section-title">Personnel by Current Location</div>
+    <table style="width:50%"><thead><tr><th>Location</th><th>Personnel</th></tr></thead><tbody>${campSummary.locations.map(row => `<tr><td>${row.location}</td><td style="text-align:right">${row.count}</td></tr>`).join('')}</tbody></table>
     <div class="section-title">PID Expiry Monitoring</div>
     <table style="width:50%"><thead><tr><th>Group</th><th>Count</th></tr></thead><tbody>${pidExpiryRows}</tbody></table>
   </body></html>`;

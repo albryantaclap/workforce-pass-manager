@@ -45,7 +45,7 @@ export default function DashboardKpiCards({ kpi, firstCardLabel, onCard }) {
                 <Icon className="w-3.5 h-3.5" />
               </span>
             </div>
-            <p className="text-2xl font-bold mt-1.5 tabular-nums">{c.value}</p>
+            <p className="text-2xl font-bold mt-1.5 tabular-nums">{c.value ?? '…'}</p>
           </Comp>
         );
       })}

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS = [
   { id: 'all', label: 'All Camp Status' },
+  { id: 'residents', label: 'Current Camp Personnel' },
   { id: 'checked_in', label: 'Inside Camp' },
   { id: 'checked_out', label: 'Checked Out' },
   { id: 'not_checked_in', label: 'Not Checked In' },

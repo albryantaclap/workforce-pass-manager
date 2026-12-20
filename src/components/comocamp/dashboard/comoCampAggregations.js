@@ -64,18 +64,18 @@ function addCompliance(b, f) {
  * Returns every count, map and compliance bucket the dashboard needs —
  * no further queries are required downstream.
  */
-export function aggregateAll(data) {
+export function aggregateAll(data, campSummary) {
   const kpi = {
     total: data.length, medAccepted: 0, medPending: 0,
     gpValid: 0, gpUnderProcess: 0, gpNoPass: 0,
     trainDone: 0, trainOnGoing: 0, trainPending: 0,
     pidValid: 0, pidSoon: 0, pidExpired: 0, pidRenewal: 0, noPid: 0,
-    outside: 0, comoCamp: 0,
+    outside: campSummary?.outside ?? null, comoCamp: campSummary?.total ?? null,
   };
 
   const byCompany = new Map();
   const byDepartment = new Map();
-  const byLocation = new Map();
+  const byLocation = new Map((campSummary?.locations || []).map(row => [row.location, row.count]));
   const byMedical = new Map();
   const byGatePass = new Map();
   const byTraining = new Map();
@@ -89,11 +89,7 @@ export function aggregateAll(data) {
   for (const e of data) {
     const f = empFlags(e);
 
-    // Outside / COMO Camp cards — counted from current_location (Location/Mobilized),
-    // the same field the COMO Camp page tab filter uses.
-    const curLoc = (e.current_location || '').trim().toUpperCase();
-    if (curLoc === 'OUTSIDE') kpi.outside++;
-    if (curLoc === 'COMO CAMP') kpi.comoCamp++;
+    // Camp/location counts come from the server's reconciled camp-stay summary.
 
     if (f.medOk) kpi.medAccepted++; else kpi.medPending++;
     if (f.gpOk) kpi.gpValid++;
@@ -114,7 +110,6 @@ export function aggregateAll(data) {
     if (!f.trainOk) missingTrain++;
     if (!f.pidOk) missingPid++;
 
-    byLocation.set(f.location, (byLocation.get(f.location) || 0) + 1);
     byMedical.set(f.medical, (byMedical.get(f.medical) || 0) + 1);
     byGatePass.set(f.gatePass, (byGatePass.get(f.gatePass) || 0) + 1);
     byTraining.set(f.training, (byTraining.get(f.training) || 0) + 1);

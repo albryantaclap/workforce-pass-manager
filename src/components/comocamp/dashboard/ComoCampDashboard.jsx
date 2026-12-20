@@ -11,6 +11,7 @@ import DashboardBarChart from './DashboardBarChart';
 import DashboardStatusOverview from './DashboardStatusOverview';
 import DashboardComplianceOverview from './DashboardComplianceOverview';
 import DashboardSummaryTables from './DashboardSummaryTables';
+import CampPopulationSummary from '@/components/comocamp/dashboard/CampPopulationSummary';
 
 function SectionCard({ title, icon: Icon, children }) {
   return (
@@ -24,8 +25,8 @@ function SectionCard({ title, icon: Icon, children }) {
   );
 }
 
-export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDrill, onCard }) {
-  const agg = useMemo(() => aggregateAll(data), [data]);
+export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDrill, onCard, campSummary, populationLoading, populationError, onCampCard }) {
+  const agg = useMemo(() => aggregateAll(data, campSummary), [data, campSummary]);
   const total = agg.kpi.total;
 
   // byCompany / byDepartment hold compliance buckets — derive headcount from .total.
@@ -50,6 +51,7 @@ export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDril
 
   return (
     <div className="space-y-4">
+      <CampPopulationSummary summary={campSummary} loading={populationLoading} error={populationError} onCard={onCampCard} />
       <DashboardKpiCards kpi={agg.kpi} firstCardLabel={firstCardLabel} onCard={onCard} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -64,7 +66,7 @@ export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDril
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {!isComo ? (
           <SectionCard title="Personnel by Work Location" icon={MapPin}>
-            <DashboardBarChart items={locItems} onClick={drill.location} />
+            {populationLoading ? <p className="text-xs text-muted-foreground">Loading current locations...</p> : populationError ? <p role="alert" className="text-xs text-destructive">Current location totals could not be loaded.</p> : <DashboardBarChart items={locItems} onClick={drill.location} />}
           </SectionCard>
         ) : (
           <SectionCard title="Personnel by Assigned Manager" icon={UserCog}>

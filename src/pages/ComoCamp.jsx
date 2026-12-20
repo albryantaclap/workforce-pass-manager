@@ -36,6 +36,8 @@ import CheckInDialog from '../components/comocamp/CheckInDialog';
 import CheckOutDialog from '../components/comocamp/CheckOutDialog';
 import { demobilizeFromCamp, recordCampMovement } from '@/lib/campDemobilization';
 import { CAMP_STATUS, resolveCampStatus } from '@/lib/campStatus';
+import { getCampLocation, isCampResident } from '@/lib/campPopulation';
+import { useCampPopulation } from '@/hooks/useCampPopulation';
 import AttendanceHistoryDialog from '../components/comocamp/AttendanceHistoryDialog';
 import AttendanceCorrectionDialog from '../components/comocamp/AttendanceCorrectionDialog';
 import ComoCampEditDialog from '../components/comocamp/ComoCampEditDialog';
@@ -199,7 +201,7 @@ export default function ComoCamp() {
   }, []);
 
   // Single shared query with Master List — real-time sync via invalidation.
-  const { data: employees = [], isLoading } = useQuery({
+  const { data: employees = [], isLoading, dataUpdatedAt: employeeVersion } = useQuery({
     queryKey: ['employees-active'],
     queryFn: () => base44.entities.Employee.filter({ is_active: true }, '-created_date', 100000),
   });
@@ -225,7 +227,7 @@ export default function ComoCamp() {
   // Latest camp stay per personnel — single shared query (all dates, not just
   // the selected date). This is the CAMP STAY source of truth for the row
   // display. Completely separate from work attendance (useLatestAttendance).
-  const { latestByPersonnel } = useLatestCampStays();
+  const { latestByPersonnel, isLoading: campStaysLoading } = useLatestCampStays();
   const latestOpenByPersonnel = useMemo(() => {
     const m = new Map();
     for (const [id, rec] of latestByPersonnel) {
@@ -524,16 +526,7 @@ export default function ComoCamp() {
     [employees, latestByPersonnel]
   );
 
-  // Camp total shown on the tab and footer — Inside Camp + Not Checked In only.
-  // Checked-out and demobilized personnel are outside COMO Camp, so they are
-  // not counted (their records stay listed in the tab).
-  const comoTotalCount = useMemo(
-    () => comoEmployees.filter(e => {
-      const st = resolveCampStatus(e, latestByPersonnel.get(e.id));
-      return st === CAMP_STATUS.INSIDE_CAMP || st === CAMP_STATUS.NOT_CHECKED_IN;
-    }).length,
-    [comoEmployees, latestByPersonnel]
-  );
+  // Camp totals are supplied by the server summary below, not by raw Location values.
   // Tab scope: the Dashboard tab is the All Locations summary, so it shares the
   // All Locations dataset. Only the COMO Camp tab narrows to camp personnel.
   const isDashboard = activeTab === 'dashboard';
@@ -622,7 +615,8 @@ export default function ComoCamp() {
       const matchesManager = selectedManagerIds.length === 0 || selectedManagerIds.some(mid =>
         emp.assigned_manager_id ? emp.assigned_manager_id === mid : emp.assigned_manager_name === managers.find(m => m.id === mid)?.label
       );
-      const matchesLocation = locationFilter.length === 0 || locationFilter.includes(emp.current_location);
+      const currentCampLocation = getCampLocation(emp, latestByPersonnel.get(emp.id));
+      const matchesLocation = locationFilter.length === 0 || locationFilter.some(location => location.trim().toUpperCase() === currentCampLocation);
       const matchesDirIndir = !dirIndirFilter || (emp.dir_indir || '').trim().toUpperCase() === dirIndirFilter.toUpperCase();
       const effectiveRlic = computePassStatus(emp.gate_pass_expiry, 'rlic', emp.rlic_status);
       const matchesRlic = rlicStatusFilter.length === 0 || rlicStatusFilter.includes(effectiveRlic);
@@ -633,7 +627,7 @@ export default function ComoCamp() {
       const matchesTraining = trainingStatusFilter.length === 0 || trainingStatusFilter.includes(emp.training_status);
       const matchesMedical = medicalResultFilter.length === 0 || medicalResultFilter.includes(emp.ftw_result);
       const matchesRoomType = roomTypeFilter.length === 0 || roomTypeFilter.includes(emp.como_room_type);
-      const matchesWorkLocQuick = !workLocationQuick || (emp.current_location || '').trim().toUpperCase() === workLocationQuick;
+      const matchesWorkLocQuick = !workLocationQuick || currentCampLocation === workLocationQuick;
       // Camp status filter — resolved from the SAME latest stay the row shows,
       // so a person who has checked in to camp can never be listed as
       // "Not Checked In". Inside Camp = open stay, Checked Out = latest stay
@@ -641,6 +635,7 @@ export default function ComoCamp() {
       const latestRec = isComo ? latestByPersonnel.get(emp.id) : null;
       const campStatus = isComo ? resolveCampStatus(emp, latestRec) : null;
       const matchesAtt = !isComo || attendanceStatus === 'all' ||
+        (attendanceStatus === 'residents' && isCampResident(emp, latestRec)) ||
         (attendanceStatus === ATT_STATUS.CHECKED_IN && campStatus === CAMP_STATUS.INSIDE_CAMP) ||
         (attendanceStatus === ATT_STATUS.CHECKED_OUT && campStatus === CAMP_STATUS.CHECKED_OUT) ||
         (attendanceStatus === ATT_STATUS.NOT_CHECKED_IN && campStatus === CAMP_STATUS.NOT_CHECKED_IN);
@@ -680,8 +675,8 @@ export default function ComoCamp() {
     const companySorted = applyReportSorting(filtered, { mode: 'company', direction: 'asc' }, rankMap);
     if (!isComo) {
       return [...companySorted].sort((a, b) => {
-        const la = (a.current_location || '').trim().toUpperCase();
-        const lb = (b.current_location || '').trim().toUpperCase();
+        const la = getCampLocation(a, latestByPersonnel.get(a.id));
+        const lb = getCampLocation(b, latestByPersonnel.get(b.id));
         if (!la && !lb) return 0;
         if (!la) return 1;
         if (!lb) return -1;
@@ -689,14 +684,21 @@ export default function ComoCamp() {
       });
     }
     return companySorted;
-  }, [filtered, rankMap, isComo]);
+  }, [filtered, rankMap, isComo, latestByPersonnel]);
+
+  const populationPersonnelIds = useMemo(() => filtered.map(employee => employee.id).sort(), [filtered]);
+  const { data: campPopulation, isPending: populationLoading, error: populationError } = useCampPopulation({
+    personnelIds: populationPersonnelIds, employeeVersion, enabled: !isLoading && !campStaysLoading,
+  });
+  const comoTotalCount = campPopulation?.overall.total;
+  const campSummary = campPopulation?.filtered;
 
   // Augment the filtered dataset with the selected date's attendance fields so
   // the shared Report Configuration / preview engine can render Check-in /
   // Check-out / Duration / Attendance Status columns (COMO Camp tab only).
   const reportDataset = useMemo(() => {
     return sorted.map(e => {
-      const base = { ...e, qid_status: computeQidStatus(e.qid_expiry) };
+      const base = { ...e, current_location: getCampLocation(e, latestByPersonnel.get(e.id)), qid_status: computeQidStatus(e.qid_expiry) };
       if (!isComo) return base;
       const rec = latestByPersonnel.get(e.id);
       if (!rec) return base;
@@ -878,13 +880,19 @@ export default function ComoCamp() {
   // ── Attendance KPI card click (COMO Camp tab) → apply the attendance status filter
   const handleAttCardClick = (id) => {
     const map = {
-      attTotal: 'all', attCheckedIn: 'checked_in', attCheckedOut: 'checked_out',
+      attTotal: 'residents', attCheckedIn: 'checked_in', attCheckedOut: 'checked_out',
       attInside: 'checked_in', attNotCheckedIn: 'not_checked_in',
     };
     const st = map[id];
     if (!st) return;
     setAttendanceStatus(st);
     setPage(0);
+  };
+
+  const showCampSummaryPersonnel = (id) => {
+    handleAttCardClick(id);
+    setActiveTab('como');
+    setWorkLocationQuick('');
   };
 
   // ── KPI card click → quick filter + switch to personnel list
@@ -898,7 +906,7 @@ export default function ComoCamp() {
       case 'pidValid': drillAndShow(() => setPidStatusFilter(['VALID PID PASS', 'SOON TO EXPIRE'])); break;
       case 'pidExpired': drillAndShow(() => setPidStatusFilter(['EXPIRED PID PASS'])); break;
       case 'outside': drillAndShow(() => setWorkLocationQuick('OUTSIDE')); break;
-      case 'comoCamp': drillAndShow(() => setWorkLocationQuick('COMO CAMP')); break;
+      case 'comoCamp': showCampSummaryPersonnel('attTotal'); break;
       default: break;
     }
   };
@@ -926,7 +934,7 @@ export default function ComoCamp() {
       'PID Status': pidStatus,
       'PID Expiry': formatDate(e.pid_expiry),
       'PID Days Left': daysLeft,
-      'Work Location': e.current_location || '—',
+      'Work Location': getCampLocation(e, latestByPersonnel.get(e.id)) || '—',
       Contact: e.contact_details || '—',
       Department: e.department || '—',
       'Designation / Position': e.designation_org_chart || e.position_application || '—',
@@ -966,7 +974,7 @@ export default function ComoCamp() {
       'PID Status': pidStatus,
       'PID Expiry': formatDate(e.pid_expiry),
       'PID Days Left': daysLeft,
-      'Work Location': e.current_location || '—',
+      'Work Location': getCampLocation(e, latestByPersonnel.get(e.id)) || '—',
       'Camp Check-in': rec ? formatTime(rec.check_in_at) : '—',
       'Camp Check-out': rec ? formatTime(rec.check_out_at) : '—',
       'Camp Stay Duration': rec && rec.check_out_at ? formatDuration(rec.duration_minutes) : '—',
@@ -1062,7 +1070,7 @@ export default function ComoCamp() {
   const subtitle = isComo
     ? `${sorted.length} COMO Camp personnel · ${employees.length} total active`
     : `${sorted.length} filtered · ${employees.length} total active`;
-  const footerTotalLabel = isComo ? `${comoTotalCount} total COMO Camp` : `${employees.length} total active`;
+  const footerTotalLabel = isComo ? `${comoTotalCount ?? '…'} total COMO Camp` : `${employees.length} total active`;
   const emptyMessage = isComo ? 'No COMO Camp personnel found' : 'No personnel found for the current filters';
 
   // Category cards for the shared report preview (same shape as the main Dashboard).
@@ -1238,21 +1246,21 @@ export default function ComoCamp() {
             attendanceStatus={attendanceStatus}
             setAttendanceStatus={setAttendanceStatus}
           />
-          <AttendanceKpiCards data={sorted} latestByPersonnel={latestByPersonnel} onCard={handleAttCardClick} />
+          <AttendanceKpiCards stats={campSummary} loading={populationLoading} error={populationError} onCard={handleAttCardClick} />
         </>
       )}
 
       {isDashboard && (
         <div className="space-y-3">
           <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => exportDashboardExcel({ data: sorted, isComo, filters: appliedFilters })}>
+            <Button variant="outline" size="sm" className="gap-1.5" disabled={!campSummary || populationLoading} onClick={() => exportDashboardExcel({ data: sorted, isComo, filters: appliedFilters, campSummary, latestByPersonnel })}>
               <FileSpreadsheet className="w-3.5 h-3.5" /> Export Excel
             </Button>
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => printDashboardPdf({ data: sorted, isComo, filters: appliedFilters })}>
+            <Button variant="outline" size="sm" className="gap-1.5" disabled={!campSummary || populationLoading} onClick={() => printDashboardPdf({ data: sorted, isComo, filters: appliedFilters, campSummary })}>
               <Printer className="w-3.5 h-3.5" /> Print / PDF
             </Button>
           </div>
-          <ComoCampDashboard data={sorted} isComo={isComo} firstCardLabel={firstCardLabel} onDrill={onDrill} onCard={handleCardClick} />
+          <ComoCampDashboard data={sorted} isComo={isComo} firstCardLabel={firstCardLabel} onDrill={onDrill} onCard={handleCardClick} campSummary={campSummary} populationLoading={populationLoading} populationError={populationError} onCampCard={showCampSummaryPersonnel} />
         </div>
       )}
 
@@ -1329,7 +1337,7 @@ export default function ComoCamp() {
                             options={allLocationOptions}
                           />
                         ) : (
-                          <span className="text-xs uppercase">{emp.current_location || '—'}</span>
+                          <span className="text-xs uppercase" title={`Recorded Location: ${emp.current_location || 'Unassigned'}`}>{getCampLocation(emp, latestByPersonnel.get(emp.id)) || '—'}</span>
                         )}
                       </TableCell>
                       {isComo && (
