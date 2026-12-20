@@ -523,6 +523,13 @@ export default function ComoCamp() {
     () => employees.filter(e => isComoCamp(e) || latestByPersonnel.has(e.id)),
     [employees, latestByPersonnel]
   );
+
+  // Camp total shown on the tab and footer — checked-out personnel are already
+  // outside COMO Camp, so they are not counted (their records stay listed).
+  const comoTotalCount = useMemo(
+    () => comoEmployees.filter(e => resolveCampStatus(e, latestByPersonnel.get(e.id)) !== CAMP_STATUS.CHECKED_OUT).length,
+    [comoEmployees, latestByPersonnel]
+  );
   // Tab scope: the Dashboard tab is the All Locations summary, so it shares the
   // All Locations dataset. Only the COMO Camp tab narrows to camp personnel.
   const isDashboard = activeTab === 'dashboard';
@@ -1051,7 +1058,7 @@ export default function ComoCamp() {
   const subtitle = isComo
     ? `${sorted.length} COMO Camp personnel · ${employees.length} total active`
     : `${sorted.length} filtered · ${employees.length} total active`;
-  const footerTotalLabel = isComo ? `${comoEmployees.length} total COMO Camp` : `${employees.length} total active`;
+  const footerTotalLabel = isComo ? `${comoTotalCount} total COMO Camp` : `${employees.length} total active`;
   const emptyMessage = isComo ? 'No COMO Camp personnel found' : 'No personnel found for the current filters';
 
   // Category cards for the shared report preview (same shape as the main Dashboard).
@@ -1163,7 +1170,7 @@ export default function ComoCamp() {
         tabs={[
           { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, disabled: editMode },
           { key: 'all', label: 'All Locations', count: employees.length, disabled: editMode },
-          { key: 'como', label: 'COMO Camp', count: comoEmployees.length, disabled: editMode },
+          { key: 'como', label: 'COMO Camp', count: comoTotalCount, disabled: editMode },
           ...(canViewInactive
             ? [{ key: 'demobilized', label: 'Demobilized', count: demobilizedCount, icon: ArrowLeftRight, color: 'text-orange-600', disabled: editMode }]
             : []),
