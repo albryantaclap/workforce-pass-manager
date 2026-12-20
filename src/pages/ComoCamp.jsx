@@ -926,6 +926,7 @@ export default function ComoCamp() {
         'Camp Check-out Time': (() => { const r = latestByPersonnel.get(e.id); return r ? formatTime(r.check_out_at) : '—'; })(),
         'Camp Stay Duration': (() => { const r = latestByPersonnel.get(e.id); return r && r.check_out_at ? formatDuration(r.duration_minutes) : '—'; })(),
         'Camp Status': statusLabel(latestByPersonnel.get(e.id)),
+        'Camp Checked In By': (() => { const r = latestByPersonnel.get(e.id); return r ? (r.checked_in_by_name || r.checked_in_by || '—') : '—'; })(),
       } : {}),
     };
   });
@@ -958,6 +959,7 @@ export default function ComoCamp() {
       'Camp Check-in': rec ? formatTime(rec.check_in_at) : '—',
       'Camp Check-out': rec ? formatTime(rec.check_out_at) : '—',
       'Camp Stay Duration': rec && rec.check_out_at ? formatDuration(rec.duration_minutes) : '—',
+      'Camp Checked In By': rec ? (rec.checked_in_by_name || rec.checked_in_by || '—') : '—',
       Contact: e.contact_details || '—',
     };
   }), [sorted, isComo, latestByPersonnel]);
@@ -980,6 +982,7 @@ export default function ComoCamp() {
       { key: 'Camp Check-in', label: 'Camp Check-in' },
       { key: 'Camp Check-out', label: 'Camp Check-out' },
       { key: 'Camp Stay Duration', label: 'Camp Stay Duration' },
+      { key: 'Camp Checked In By', label: 'Checked In By' },
     ] : []),
     { key: 'Contact', label: 'Contact' },
   ];
@@ -1272,6 +1275,7 @@ export default function ComoCamp() {
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Room No.</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-in</TableHead>}
                   {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Camp Check-out</TableHead>}
+                  {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Checked In By</TableHead>}
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Contact</TableHead>
                   <TableHead className="text-xs text-right bg-muted/50 whitespace-nowrap sticky right-0 z-20 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.08)]">Actions</TableHead>
                 </TableRow>
@@ -1283,7 +1287,7 @@ export default function ComoCamp() {
                   ))
                 ) : sorted.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={editMode ? 19 : 18} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
+                    <TableCell colSpan={(isComo ? 19 : 18) + (editMode ? 1 : 0)} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
                   </TableRow>
                 ) : (
                   pagedRows.map((emp) => (
@@ -1360,6 +1364,9 @@ export default function ComoCamp() {
                             onCheckOut={(e, r) => setCheckOutDialog({ open: true, emp: e, record: r })}
                           />
                         </TableCell>
+                      )}
+                      {isComo && (
+                        <TableCell className="text-xs whitespace-nowrap uppercase">{latestByPersonnel.get(emp.id)?.checked_in_by_name || latestByPersonnel.get(emp.id)?.checked_in_by || '—'}</TableCell>
                       )}
                       <TableCell className="whitespace-nowrap">
                         {editMode && drafts[emp.id] ? (
