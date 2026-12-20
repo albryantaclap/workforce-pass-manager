@@ -3,13 +3,11 @@ import {
   aggregateAll, complianceItems, PID_EXPIRY_GROUPS,
 } from './comoCampAggregations';
 import { computePassStatus, formatDate } from '@/utils/constants';
-import { getCampLocation } from '@/lib/campPopulation';
-import { campStatusLabel, resolveCampStatus } from '@/lib/campStatus';
 
 const fmtDt = () => new Date().toLocaleString();
 
 /** Multi-sheet Excel workbook of the entire dashboard + filtered personnel. */
-export async function exportDashboardExcel({ data, isComo, filters, campSummary, latestByPersonnel }) {
+export async function exportDashboardExcel({ data, isComo, filters, campSummary }) {
   const agg = aggregateAll(data, campSummary);
   const wb = new ExcelJS.Workbook();
   wb.creator = 'GSO QATAR Workforce Pass Manager';
@@ -106,9 +104,7 @@ export async function exportDashboardExcel({ data, isComo, filters, campSummary,
     { header: 'Training', key: 'training', width: 18 },
     { header: 'PID Status', key: 'pidStatus', width: 20 },
     { header: 'PID Expiry', key: 'pidExpiry', width: 14 },
-    { header: 'Current Location', key: 'location', width: 16 },
-    { header: 'Recorded Location', key: 'recordedLocation', width: 18 },
-    { header: 'Camp Status', key: 'campStatus', width: 18 },
+    { header: 'Work Location', key: 'location', width: 16 },
     { header: 'Room Type', key: 'roomType', width: 14 },
     { header: 'Room No', key: 'roomNo', width: 12 },
     { header: 'Assigned Manager', key: 'manager', width: 22 },
@@ -122,10 +118,7 @@ export async function exportDashboardExcel({ data, isComo, filters, campSummary,
     training: e.training_status || 'No Record',
     pidStatus: computePassStatus(e.pid_expiry, 'pid', e.pid_status),
     pidExpiry: formatDate(e.pid_expiry),
-    location: getCampLocation(e, latestByPersonnel.get(e.id)),
-    recordedLocation: e.current_location || '',
-    campStatus: (e.current_location || '').trim().toUpperCase() === 'COMO CAMP' || latestByPersonnel.has(e.id)
-      ? campStatusLabel(resolveCampStatus(e, latestByPersonnel.get(e.id))) : '',
+    location: e.current_location || '',
     roomType: e.como_room_type || '',
     roomNo: e.room_no || '',
     manager: e.assigned_manager_name || 'Unassigned',

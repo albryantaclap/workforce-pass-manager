@@ -25,7 +25,7 @@ function SectionCard({ title, icon: Icon, children }) {
   );
 }
 
-export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDrill, onCard, campSummary, populationLoading, populationError, onCampCard }) {
+export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDrill, onCard, campSummary, campOverall, onCampCard }) {
   const agg = useMemo(() => aggregateAll(data, campSummary), [data, campSummary]);
   const total = agg.kpi.total;
 
@@ -51,7 +51,7 @@ export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDril
 
   return (
     <div className="space-y-4">
-      <CampPopulationSummary summary={campSummary} loading={populationLoading} error={populationError} onCard={onCampCard} />
+      <CampPopulationSummary summary={campOverall} onCard={onCampCard} />
       <DashboardKpiCards kpi={agg.kpi} firstCardLabel={firstCardLabel} onCard={onCard} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -66,7 +66,7 @@ export default function ComoCampDashboard({ data, isComo, firstCardLabel, onDril
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {!isComo ? (
           <SectionCard title="Personnel by Work Location" icon={MapPin}>
-            {populationLoading ? <p className="text-xs text-muted-foreground">Loading current locations...</p> : populationError ? <p role="alert" className="text-xs text-destructive">Current location totals could not be loaded.</p> : <DashboardBarChart items={locItems} onClick={drill.location} />}
+            <DashboardBarChart items={locItems} onClick={drill.location} />
           </SectionCard>
         ) : (
           <SectionCard title="Personnel by Assigned Manager" icon={UserCog}>
