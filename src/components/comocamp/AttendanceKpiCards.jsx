@@ -19,9 +19,10 @@ export default function AttendanceKpiCards({ data, latestByPersonnel, onCard }) 
       else if (st === CAMP_STATUS.NOT_CHECKED_IN) notCheckedIn++;
     }
     return {
-      // Checked-out personnel are already outside COMO Camp, so they are not
-      // part of the camp's total (they stay listed in the tab for the records).
-      total: data.length - checkedOut,
+      // Camp total = Inside Camp + Not Checked In only. Checked-out (and
+      // demobilized) personnel are outside COMO Camp, so they are not counted,
+      // though they stay listed in the tab for their records.
+      total: checkedIn + notCheckedIn,
       checkedIn,
       checkedOut,
       inside: checkedIn,

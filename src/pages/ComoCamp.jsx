@@ -524,10 +524,14 @@ export default function ComoCamp() {
     [employees, latestByPersonnel]
   );
 
-  // Camp total shown on the tab and footer — checked-out personnel are already
-  // outside COMO Camp, so they are not counted (their records stay listed).
+  // Camp total shown on the tab and footer — Inside Camp + Not Checked In only.
+  // Checked-out and demobilized personnel are outside COMO Camp, so they are
+  // not counted (their records stay listed in the tab).
   const comoTotalCount = useMemo(
-    () => comoEmployees.filter(e => resolveCampStatus(e, latestByPersonnel.get(e.id)) !== CAMP_STATUS.CHECKED_OUT).length,
+    () => comoEmployees.filter(e => {
+      const st = resolveCampStatus(e, latestByPersonnel.get(e.id));
+      return st === CAMP_STATUS.INSIDE_CAMP || st === CAMP_STATUS.NOT_CHECKED_IN;
+    }).length,
     [comoEmployees, latestByPersonnel]
   );
   // Tab scope: the Dashboard tab is the All Locations summary, so it shares the
