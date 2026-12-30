@@ -601,6 +601,7 @@ export default function ComoCamp() {
       const matchesSearch = !s ||
         emp.name?.toLowerCase().includes(s) ||
         emp.qid_no?.toLowerCase().includes(s) ||
+        emp.pp_no?.toLowerCase().includes(s) ||
         emp.pid?.toLowerCase().includes(s) ||
         emp.company?.toLowerCase().includes(s) ||
         emp.designation_org_chart?.toLowerCase().includes(s) ||
@@ -1200,7 +1201,7 @@ export default function ComoCamp() {
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Search Name, QID, PID, Company, Position, Contact..." value={searchInput} onChange={(e) => handleSearchChange(e.target.value)} disabled={editMode} className="pl-9" />
+        <Input placeholder="Search Name, QID, Passport, PID, Company, Position, Contact..." value={searchInput} onChange={(e) => handleSearchChange(e.target.value)} disabled={editMode} className="pl-9" />
       </div>
 
       {/* Filters — same FilterToolbar as Dashboard */}
@@ -1286,6 +1287,7 @@ export default function ComoCamp() {
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Company</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">QID No.</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">QID Expiry</TableHead>
+                  {isComo && <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Passport</TableHead>}
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">PID No.</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Medical</TableHead>
                   <TableHead className="text-xs bg-muted/50 whitespace-nowrap">Gate Pass</TableHead>
@@ -1310,7 +1312,7 @@ export default function ComoCamp() {
                   ))
                 ) : sorted.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={(isComo ? 19 : 18) + (editMode ? 1 : 0)} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
+                    <TableCell colSpan={(isComo ? 20 : 19) + (editMode ? 1 : 0)} className="text-center py-12 text-muted-foreground">{emptyMessage}</TableCell>
                   </TableRow>
                 ) : (
                   pagedRows.map((emp) => (
@@ -1326,6 +1328,7 @@ export default function ComoCamp() {
                       <TableCell className="text-xs whitespace-nowrap uppercase">{emp.company || '—'}</TableCell>
                       <TableCell className="text-xs font-mono whitespace-nowrap uppercase">{emp.qid_no || '—'}</TableCell>
                       <TableCell className="whitespace-nowrap"><QidExpiryBadge dateStr={emp.qid_expiry} /></TableCell>
+                      {isComo && <TableCell className="text-xs font-mono whitespace-nowrap uppercase">{emp.pp_no || '—'}</TableCell>}
                       <TableCell className="text-xs font-mono whitespace-nowrap uppercase">{emp.pid || '—'}</TableCell>
                       <TableCell className="whitespace-nowrap"><Pill value={emp.ftw_result} map={MED_PILLS} /></TableCell>
                       <TableCell className="whitespace-nowrap"><StatusBadge dateStr={emp.gate_pass_expiry} type="rlic" storedStatus={emp.rlic_status} short /></TableCell>
