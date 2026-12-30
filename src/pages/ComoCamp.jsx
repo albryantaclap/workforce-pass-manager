@@ -34,8 +34,8 @@ import { useLatestCampStays } from '@/hooks/useLatestCampStays';
 import { useCampStaysByDate } from '@/hooks/useCampStaysByDate';
 import CheckInDialog from '../components/comocamp/CheckInDialog';
 import CheckOutDialog from '../components/comocamp/CheckOutDialog';
-import { demobilizeFromCamp, recordCampMovement } from '@/lib/campDemobilization';
-import { CAMP_STATUS, resolveCampStatus } from '@/lib/campStatus';
+import { demobilizeFromCamp, recordCampMovement, syncCampLocationFromStay } from '@/lib/campDemobilization';
+import { CAMP_STATUS, campStatusLabel, resolveCampStatus } from '@/lib/campStatus';
 import { buildCampSummary } from '@/lib/campPopulation';
 import AttendanceHistoryDialog from '../components/comocamp/AttendanceHistoryDialog';
 import AttendanceCorrectionDialog from '../components/comocamp/AttendanceCorrectionDialog';
@@ -390,6 +390,11 @@ export default function ComoCamp() {
       if (field === 'check_out_at' && record.check_in_at) updates.duration_minutes = calcDuration(record.check_in_at, newValue);
       if (field === 'check_in_at' && record.check_out_at) updates.duration_minutes = calcDuration(newValue, record.check_out_at);
       await base44.entities.ComoCampStay.update(record.id, updates);
+      // A corrected check-out also moves the person's Location out of camp.
+      if (field === 'check_out_at') {
+        const emp = employees.find(x => x.id === record.personnel_id);
+        if (emp) await syncCampLocationFromStay({ emp, stay: { ...record, ...updates }, user: currentUser });
+      }
       await base44.entities.ActivityLog.create({
         action: 'update', entity_name: 'ComoCampStay', entity_id: record.id,
         performed_by: currentUser?.email || '', record_name: record.employee_name,
@@ -451,6 +456,7 @@ export default function ComoCamp() {
           record_snapshot: { stay_date: stayDate, check_in_at: rec.check_in_at, check_out_at: outIso, duration_minutes: duration, action_type: completed ? 'Camp Check-in + Check-out' : 'Camp Check-in' },
           changed_fields: completed ? ['check_in_at', 'check_out_at'] : ['check_in_at'],
         });
+        if (!personnelFields.current_location) await syncCampLocationFromStay({ emp, stay: rec, user: currentUser });
         return;
       }
       // Correct the existing (latest) camp stay
@@ -473,6 +479,9 @@ export default function ComoCamp() {
         updates.checked_out_by_name = finalOut ? name : '';
       }
       await base44.entities.ComoCampStay.update(record.id, updates);
+      if (!personnelFields.current_location && (outChanged || outCleared)) {
+        await syncCampLocationFromStay({ emp, stay: { ...record, ...updates }, user: currentUser });
+      }
       await base44.entities.ActivityLog.create({
         action: 'update', entity_name: 'ComoCampStay', entity_id: record.id,
         performed_by: email, record_name: record.employee_name,
@@ -949,7 +958,7 @@ export default function ComoCamp() {
         'Camp Check-in Time': (() => { const r = latestByPersonnel.get(e.id); return r ? formatTime(r.check_in_at) : '—'; })(),
         'Camp Check-out Time': (() => { const r = latestByPersonnel.get(e.id); return r ? formatTime(r.check_out_at) : '—'; })(),
         'Camp Stay Duration': (() => { const r = latestByPersonnel.get(e.id); return r && r.check_out_at ? formatDuration(r.duration_minutes) : '—'; })(),
-        'Camp Status': statusLabel(latestByPersonnel.get(e.id)),
+        'Camp Status': campStatusLabel(resolveCampStatus(e, latestByPersonnel.get(e.id))),
         'Camp Checked In By': (() => { const r = latestByPersonnel.get(e.id); return r ? (r.checked_in_by_name || r.checked_in_by || '—') : '—'; })(),
       } : {}),
     };

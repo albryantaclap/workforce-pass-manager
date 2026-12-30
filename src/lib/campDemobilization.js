@@ -56,6 +56,27 @@ export async function recordCampMovement({ emp, status, checkInAt, checkOutAt, u
 }
 
 /**
+ * Keeps the personnel Location in step with the camp stay after a check-out is
+ * recorded or corrected outside the normal check-out dialog: a completed stay
+ * means the person is OUTSIDE, an open stay means COMO CAMP.
+ * Demobilized personnel are left untouched (their exit is already recorded).
+ */
+export async function syncCampLocationFromStay({ emp, stay, user }) {
+  if (!emp?.id || !stay?.check_in_at) return null;
+  if (emp.camp_status === CAMP_STATUS.DEMOBILIZED) return null;
+  const open = !stay.check_out_at;
+  const status = open ? CAMP_STATUS.INSIDE_CAMP : CAMP_STATUS.CHECKED_OUT;
+  const location = open ? CAMP_LOCATION : OUTSIDE_LOCATION;
+  const currentLoc = (emp.current_location || '').trim().toUpperCase();
+  if (currentLoc === location && emp.camp_status === status) return null;
+  return base44.entities.Employee.update(emp.id, {
+    camp_status: status,
+    current_location: location,
+    ...auditMeta(user),
+  });
+}
+
+/**
  * Demobilization (project exit + camp departure).
  * personnel_status → Inactive, camp_status → Demobilized, camp check-out and
  * demobilization date/reason recorded. Existing history is preserved.
